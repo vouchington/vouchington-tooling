@@ -172,7 +172,8 @@ returns), and the client requires the snapshot to sit directly in its own `os.tm
   `maxSessions` (default 25) and `maxBytes` (default 1 MiB) bound each partition.
 - **Oversized sessions are reported, not fatal.** A session larger than `maxBytes` is never split and
   has no partition file: it is listed in `oversized` (`sessionId`, `entries`, `bytes`) while the
-  rest are partitioned. Read each one alone with `entry_get`.
+  rest are partitioned. Escalate each one for a person to read by hand, with one `journal_entries`
+  call per session; it is not distilled automatically.
 - **Not spent.** The token stays valid for `snapshot_cleanup`, which removes the snapshot and the
   recorded partition directory together. A failed partition leaves the token valid for a retry, and a
   snapshot is partitioned once: a second call fails until a fresh export.

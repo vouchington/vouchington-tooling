@@ -98,7 +98,8 @@ export const TOOLS: readonly ToolDefinition[] = [
       'directory so snapshot_cleanup removes it with the snapshot. Returns the directory and each ' +
       "partition's path, counts, checksum, and manifest, plus oversized: the sessions " +
       '(sessionId, entries, bytes) too large for one partition, which are left out rather than ' +
-      'split, so read each one alone with entry_get. The token stays valid for ' +
+      'split, so a person reads each one by hand with one journal_entries call per session; it is ' +
+      'never distilled automatically. The token stays valid for ' +
       'snapshot_cleanup; a snapshot is partitioned once, and a failed partition leaves the token ' +
       'valid for a retry. Hand subagents only these partitions, never the snapshot.',
     ADDITIVE,

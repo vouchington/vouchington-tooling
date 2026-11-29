@@ -149,8 +149,9 @@ difference is a conflicting payload and stays quarantined.
   sessions into retrospective and stale (checkpoint-only, journal-only, zero-entry child, and
   zero-entry root).
   Report oversized (not distilled) as its own count, with every `sessionId` and its `bytes`, and
-  escalate them to the caller for a manual read (for example one `entry_get` per session) instead of
-  treating the pass as complete for them; never archive one.
+  escalate them to the caller for a person to read by hand (one `journal_entries` call per session
+  on this server), never distilled automatically, instead of treating the pass as complete for
+  them; never archive one.
 
 Cleanup, as a finally step: whether processing succeeded or failed, call `snapshot_cleanup` with
 the `cleanupToken` from `snapshot_export`, with the same `sessionId` and `worktree`, once the
