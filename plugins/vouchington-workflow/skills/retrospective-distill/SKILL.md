@@ -38,9 +38,12 @@ Use when completed retrospectives or journals should become durable follow-up wo
    blackboard client's capability and the export path, so do not run the `agent-blackboard
    snapshot partition` CLI or hand-roll a partition. Each partition holds at most 25 contiguous
    session groups or 1 MiB (the tool's defaults; `maxSessions` and `maxBytes` may only lower
-   them). A session's record and entries form an indivisible group, so fail the run
-   rather than split a group or weaken the bound. Only the root keeps the `cleanupToken`; never
-   delegate it. Read full records, with their storage type, repository
+   them). A session's record and entries form an indivisible group, so never split a group or
+   weaken the bound. A session too large for one partition is left out of every partition and listed
+   in the result's `oversized` array (`sessionId`, `entries`, `bytes`) while the rest are
+   partitioned: read `oversized` after every call, and report each listed session as
+   oversized (not distilled) instead of treating the pass as complete for it. Only the root keeps
+   the `cleanupToken`; never delegate it. Read full records, with their storage type, repository
    tags, source identity, coverage, and outcomes, from that file. Do not distill from
    `journal_entries`: it reads one session at a time and has no checksum or manifest to show that
    the read is complete. For repository-scoped work, filter sessions by
@@ -75,7 +78,8 @@ Use when completed retrospectives or journals should become durable follow-up wo
    while any worktree's `outbox_status` reports a `worktreePendingCount` above 0, under the
    repository's retention rules. Archive with the `snapshot_archive` tool, passing the
    `cleanupToken` from `snapshot_export` and up to 100 `sessionIds` per call, which are the sessions
-   to archive, not the caller. The server confirms each session is in that export, reads its live
+   to archive, not the caller. Never pass an oversized session: it was never distilled, so it stays
+   active and unarchived. The server confirms each session is in that export, reads its live
    entries, compares them with the exported ones by content (entries that differ only in
    the server-assigned `timestamp` are one event), and archives only on an exact match. Do not read
    sessions with `journal_entries` to compare them yourself. It returns only
@@ -144,6 +148,9 @@ difference is a conflicting payload and stays quarantined.
   not-yet-eligible, entry-type-unresolved, and archived counts with reasons, splitting eligible
   sessions into retrospective and stale (checkpoint-only, journal-only, zero-entry child, and
   zero-entry root).
+  Report oversized (not distilled) as its own count, with every `sessionId` and its `bytes`, and
+  escalate them to the caller for a manual read (for example one `entry_get` per session) instead of
+  treating the pass as complete for them; never archive one.
 
 Cleanup, as a finally step: whether processing succeeded or failed, call `snapshot_cleanup` with
 the `cleanupToken` from `snapshot_export`, with the same `sessionId` and `worktree`, once the

@@ -57,9 +57,13 @@ export type SnapshotCleanupReceipt = {
   signature: string
 }
 
+/** A session left out of every partition because it alone exceeds `maxBytes`. */
+export type SnapshotOversizedSession = { sessionId: string; entries: number; bytes: number }
+
 export type SnapshotPartitionResult = {
   directory: string
   partitions: SnapshotPartition[]
+  oversized: SnapshotOversizedSession[]
   cleanupReceipt: SnapshotCleanupReceipt
 }
 

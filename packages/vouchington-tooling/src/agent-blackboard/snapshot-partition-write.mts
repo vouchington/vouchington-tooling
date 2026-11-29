@@ -10,7 +10,11 @@ import {
   type SnapshotBlock,
 } from './snapshot-partition-format.mts'
 import { readLines, writeAll } from './snapshot-partition-io.mts'
-import type { SnapshotManifest, SnapshotPartition } from './snapshot-types.mts'
+import type {
+  SnapshotManifest,
+  SnapshotOversizedSession,
+  SnapshotPartition,
+} from './snapshot-types.mts'
 
 async function copyBlock(
   block: SnapshotBlock,
@@ -37,8 +41,9 @@ export async function writePartitions(
   directory: string,
   maxSessions: number,
   maxBytes: number,
-): Promise<SnapshotPartition[]> {
+): Promise<{ partitions: SnapshotPartition[]; oversized: SnapshotOversizedSession[] }> {
   const partitions: SnapshotPartition[] = []
+  const oversized: SnapshotOversizedSession[] = []
   const indexFile = await open(index, constants.O_RDONLY | constants.O_NOFOLLOW)
   let active:
     | {
@@ -82,24 +87,24 @@ export async function writePartitions(
   try {
     for await (const sourceLine of readLines(indexFile)) {
       const block = JSON.parse(sourceLine) as SnapshotBlock
+      const soleTerminal = Buffer.byteLength(
+        snapshotLine({ type: 'manifest', manifest: manifestFor(manifest, block) }),
+      )
+      // A session too large for one partition is never split: it is left out and reported.
+      if (block.bytes + soleTerminal > maxBytes) {
+        oversized.push({ sessionId: block.sessionId, entries: block.entries, bytes: block.bytes })
+        continue
+      }
       if (active && active.block.sessions + block.sessions > maxSessions) await finish()
-      let candidate = {
+      const candidate = {
         ...block,
         sessions: (active?.block.sessions ?? 0) + block.sessions,
         entries: (active?.block.entries ?? 0) + block.entries,
       }
-      let terminalBytes = Buffer.byteLength(
+      const terminalBytes = Buffer.byteLength(
         snapshotLine({ type: 'manifest', manifest: manifestFor(manifest, candidate) }),
       )
-      if (active && active.block.bytes + block.bytes + terminalBytes > maxBytes) {
-        await finish()
-        candidate = { ...block }
-        terminalBytes = Buffer.byteLength(
-          snapshotLine({ type: 'manifest', manifest: manifestFor(manifest, candidate) }),
-        )
-      }
-      if (block.bytes + terminalBytes > maxBytes)
-        throw new Error(`snapshot session ${block.sessionId} is too large for one partition`)
+      if (active && active.block.bytes + block.bytes + terminalBytes > maxBytes) await finish()
       const target = active ?? (await start())
       target.block.sessions += block.sessions
       target.block.entries += block.entries
@@ -107,7 +112,7 @@ export async function writePartitions(
       await copyBlock(block, target.file, target.hash)
     }
     await finish()
-    return partitions
+    return { partitions, oversized }
   } finally {
     await indexFile.close()
     await active?.file.close().catch(() => undefined)
