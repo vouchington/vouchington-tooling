@@ -94,34 +94,6 @@ parse them. Hyphenated `vouchington-tooling-vX.Y.Z` tags from before v0.6.2 are
 historical. The `Backfill slash release tags` workflow aliases those hyphen tags
 onto the same commits without creating GitHub Releases or publishing to npm.
 
-Pin the public Dependabot automerge action by commit SHA.
-
-```yaml
-- uses: vouchington/vouchington-tooling/.github/actions/dependabot-automerge@<sha> # vX.Y.Z
-  with:
-    automerge_token: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
-    # Optional: JSON rules that require manual merge for an ecosystem/directory.
-    manual_update_rules: '[{"packageEcosystem":"nuget","directory":"/native"}]'
-```
-
-`dependabot-automerge` fetches trusted Dependabot metadata with the workflow token, only enables
-auto-merge for patch updates at any version and minor updates with a stable target on major 1 or later, and rechecks the live bot-owned same-repository
-branch before using the dedicated token to enable eligible auto-merge or disable stale auto-merge.
-Enable auto-merge once per PR on `opened`, `reopened`, and `ready_for_review`. Do not re-run enablement on `synchronize`.
-Keep `edited` so a base-branch retarget can disable stale auto-merge. Already-armed PRs are a no-op.
-Unsigned or otherwise unverified HEAD (mixed repair commits) is a successful human-merge no-op and does not fail the job.
-The `automerge_token` must be a dedicated token because a
-`GITHUB_TOKEN` merge does not trigger downstream workflows. It must be stored specifically as a
-repository Dependabot secret, or as an organization Dependabot secret selected for every consumer
-repository—not only as an Actions secret—and needs Contents and Pull requests read/write permission. Mutation failures intentionally fail the job
-so a broken or underprivileged token cannot look like successful automation. Both manual-rule fields
-must exactly match `dependabot/fetch-metadata`; ecosystems are lowercase and directories include the leading slash. Call the action from a `pull_request`
-workflow whose job runs only for `dependabot[bot]`, never from `pull_request_target`; never check
-out or execute pull-request code.
-
-The action never submits or requires an approval review. Branch-protection required checks remain
-the merge gate; consumers should not add a separate workflow that auto-approves Dependabot PRs.
-
 ### Comment-command actions (deprecated)
 
 Deprecated: hook-harness and the triage loop now own comment commands, and `author_association`
