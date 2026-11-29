@@ -201,7 +201,13 @@ describe('snapshot partitions', () => {
       partitionSnapshot({ path: valid, checksum: { algorithm: 'sha256', value: 'wrong' } }),
     ).rejects.toThrow('checksum')
     await expect(partitionSnapshot({ path: valid, maxSessions: 0 })).rejects.toThrow('maxSessions')
-    await expect(partitionSnapshot({ path: valid, maxBytes: 1 })).rejects.toThrow('too large')
+    const skipped = await partitionSnapshot({ path: valid, maxBytes: 1 })
+    paths.add(skipped.directory)
+    expect(skipped.partitions).toEqual([])
+    expect(skipped.oversized.map((session) => session.sessionId)).toEqual(['one', 'two'])
+    expect(skipped.oversized.every((session) => session.entries === 1 && session.bytes > 0)).toBe(
+      true,
+    )
   })
 
   it('enforces ordering, complete terminal counts, blank records, and no records after manifest', async () => {
@@ -262,7 +268,9 @@ describe('snapshot partitions', () => {
       restore()
     }
     const late = await snapshot()
-    await expect(partitionSnapshot({ path: late, maxBytes: 1 })).rejects.toThrow('too large')
+    const fits = await partitionSnapshot({ path: late })
+    paths.add(fits.directory)
+    expect(fits.oversized).toEqual([])
   })
 
   it('streams many session blocks and attempts every cleanup target with aggregate failures', async () => {

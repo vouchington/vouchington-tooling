@@ -15,6 +15,7 @@ const COUNTS = { sessions: 2, entries: 2, records: 5, bytes: 100 }
 const PARTITIONED = {
   directory: '/private/server-tmp/agent-blackboard-partitions-abc',
   partitions: [],
+  oversized: [],
 }
 const created: string[] = []
 
@@ -65,6 +66,14 @@ describe('snapshot_partition with a capability-aware client', () => {
       cleanupToken: 'client-secret',
     })
     expect(cleanupToken).not.toBe('client-secret')
+  })
+
+  it('returns the oversized sessions the client left out of every partition', async () => {
+    const oversized = [{ sessionId: 'root-3', entries: 40, bytes: 2_400_000 }]
+    const partition = vi.fn(async () => ({ ...PARTITIONED, oversized }))
+    const { call } = await setup(clientExport, { partition })
+    const result = jsonOf(await call())
+    expect(result.oversized).toEqual(oversized)
   })
 
   it('lets the caller override the verification and the bounds', async () => {
@@ -148,7 +157,7 @@ describe('snapshot_partition with a capability-aware client', () => {
   })
 
   it('rejects an unexpected client result and still records any directory it created', async () => {
-    for (const bad of [null, { directory: 1, partitions: [] }]) {
+    for (const bad of [null, { directory: 1, partitions: [], oversized: [] }]) {
       const cleanup = vi.fn(async () => undefined)
       const { h, call, cleanupToken } = await setup(clientExport, {
         partition: async () => bad,
@@ -160,7 +169,7 @@ describe('snapshot_partition with a capability-aware client', () => {
     }
     const cleanup = vi.fn(async () => undefined)
     const { h, call, cleanupToken } = await setup(clientExport, {
-      partition: async () => ({ directory: '/d' }),
+      partition: async () => ({ directory: '/d', partitions: [] }),
       cleanup,
     })
     expect(textOf(await call())).toContain('unexpected snapshot partition result')
@@ -290,6 +299,24 @@ describe('snapshot_partition without a client capability', () => {
     expect(existsSync(directory)).toBe(false)
     // Idempotent and safe: the spent token deletes nothing.
     expect(textOf(await call())).toContain('unknown, already used')
+  })
+
+  it('skips a session too large for one partition and lists it as oversized', async () => {
+    const path = join(tmpdir(), `agent-blackboard-snapshot-${randomUUID()}.jsonl`)
+    const records = snapshotRecords().map((record) =>
+      'entry' in record && record.entry.sessionId === 'two'
+        ? { ...record, entry: { ...record.entry, data: { id: 'two', body: 'x'.repeat(5000) } } }
+        : record,
+    )
+    writeFileSync(path, `${records.map((r) => JSON.stringify(r)).join('\n')}\n`)
+    created.push(path)
+    const { call } = await setup({ path })
+    const result = jsonOf(await call({ maxBytes: 2000 }))
+    created.push(result.directory as string)
+    expect(result.partitions).toHaveLength(1)
+    expect(result.oversized).toEqual([
+      { sessionId: 'two', entries: 1, bytes: expect.any(Number) as number },
+    ])
   })
 
   it('refuses a path outside the temp directory and keeps the token valid', async () => {

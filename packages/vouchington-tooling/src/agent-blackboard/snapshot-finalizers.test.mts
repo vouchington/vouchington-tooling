@@ -199,7 +199,10 @@ describe('snapshot finalizers and identity guards', () => {
     const empty = join(await mkdtemp(join(tmpdir(), 'partition-empty-')), 'index.jsonl')
     paths.add(join(empty, '..'))
     await writeFile(empty, '')
-    expect(await writePartitions(empty, manifest, join(empty, '..'), 1, 1000)).toEqual([])
+    expect(await writePartitions(empty, manifest, join(empty, '..'), 1, 1000)).toEqual({
+      partitions: [],
+      oversized: [],
+    })
   })
 
   it('rejects mismatched counts and opened snapshots while swallowing a source close failure', async () => {

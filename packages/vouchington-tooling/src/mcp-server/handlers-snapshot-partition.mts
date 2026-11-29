@@ -92,12 +92,19 @@ export const snapshotPartition: ToolHandler = async (args, context) => {
       }
       context.snapshots.restore(token, current)
     }
-    if (!current || !isObject(result) || !Array.isArray(result.partitions))
+    if (
+      !current ||
+      !isObject(result) ||
+      !Array.isArray(result.partitions) ||
+      !Array.isArray(result.oversized)
+    )
       throw new Error('agent-blackboard returned an unexpected snapshot partition result')
     return {
       sessionId: context.sessionId,
       directory: current.directory,
       partitions: result.partitions,
+      // Sessions too large for one partition: never split, never in `partitions`.
+      oversized: result.oversized,
     }
   } catch (error) {
     context.snapshots.restore(token, current ?? record)

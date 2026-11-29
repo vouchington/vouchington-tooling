@@ -102,7 +102,7 @@ export async function partitionSnapshot(
     await source.close()
     source = undefined
     assertVerification(staged.bytes, staged.checksum, staged.manifest, options)
-    const partitions = await writePartitions(
+    const { partitions, oversized } = await writePartitions(
       staged.index,
       staged.manifest,
       directory,
@@ -112,6 +112,7 @@ export async function partitionSnapshot(
     return {
       directory: directory!,
       partitions,
+      oversized,
       cleanupReceipt: await writeCleanupReceipt(directory!, partitions, options.owner),
     }
   } catch (error) {
