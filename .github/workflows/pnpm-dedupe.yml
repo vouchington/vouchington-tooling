@@ -1,10 +1,19 @@
 name: pnpm Dedupe
 
 # Reusable lockfile dedupe. The caller owns the schedule. One branch is force-pushed so later
-# runs update the same pull request. Two jobs keep PUSH_TOKEN away from caller code: the dedupe
-# job runs the caller's install and lifecycle scripts without any secret and hands over only
-# pnpm-lock.yaml as an artifact; the publish job holds PUSH_TOKEN, runs nothing from the
-# repository, and applies that file before pushing and opening the pull request.
+# runs update the same pull request. Two jobs keep the credentials away from caller code: the
+# dedupe job runs the caller's install and lifecycle scripts without any secret and hands over
+# only pnpm-lock.yaml as an artifact; the publish job holds the credentials, runs nothing from
+# the repository, and applies that file before pushing and opening the pull request.
+#
+# Credentials, checked first in the publish job:
+# - APP_ID and APP_PRIVATE_KEY (preferred): a GitHub App installation token, scoped to the caller
+#   repository with contents and pull-requests write, so the pull request is authored by the App
+#   bot. The App needs contents:write and pull_requests:write. Callers with the org secrets
+#   RELEASE_APP_ID and RELEASE_APP_PRIVATE_KEY pass them as APP_ID and APP_PRIVATE_KEY.
+# - PUSH_TOKEN (fallback): a personal access token, used only when the App pair is unset. The
+#   pull request is then authored by the token owner.
+# Setting only one of APP_ID and APP_PRIVATE_KEY, or none of the three, fails the run.
 on:
   workflow_call:
     inputs:
@@ -33,9 +42,15 @@ on:
         type: string
         default: ubuntu-latest
     secrets:
+      APP_ID:
+        required: false
+        description: GitHub App ID; set together with APP_PRIVATE_KEY to publish with an installation token
+      APP_PRIVATE_KEY:
+        required: false
+        description: GitHub App private key; set together with APP_ID
       PUSH_TOKEN:
-        required: true
-        description: Contents and pull-request write token used only to push and open the pull request
+        required: false
+        description: Fallback contents and pull-request write token, used only when the App pair is unset
 
 permissions:
   contents: read
@@ -109,6 +124,42 @@ jobs:
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 8
     steps:
+      # The secrets context is unavailable in a step if, so this step reports which credential to use.
+      - name: Select credentials
+        id: credentials
+        timeout-minutes: 1
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$APP_ID" && -n "$APP_PRIVATE_KEY" ]]; then
+            echo "mode=app" >> "$GITHUB_OUTPUT"
+            echo "repository=${GITHUB_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$APP_ID" || -n "$APP_PRIVATE_KEY" ]]; then
+            echo "::error::APP_ID and APP_PRIVATE_KEY must be set together"
+            exit 2
+          elif [[ -n "$PUSH_TOKEN" ]]; then
+            echo "mode=pat" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::set APP_ID and APP_PRIVATE_KEY, or PUSH_TOKEN"
+            exit 2
+          fi
+
+      - name: Create GitHub App token
+        id: app-token
+        if: steps.credentials.outputs.mode == 'app'
+        timeout-minutes: 2
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.credentials.outputs.repository }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 2
         with:
@@ -140,7 +191,7 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           TITLE: ${{ inputs.title }}
-          TOKEN: ${{ secrets.PUSH_TOKEN }}
+          TOKEN: ${{ steps.app-token.outputs.token || secrets.PUSH_TOKEN }}
         run: |
           set -euo pipefail
           if [[ ! "$BRANCH" =~ ^[A-Za-z0-9._/-]+$ || "$BRANCH" == *".."* || "$BRANCH" == /* || "$BRANCH" == -* ]]; then
@@ -152,7 +203,7 @@ jobs:
             exit 2
           fi
           if [[ -z "$TOKEN" ]]; then
-            echo "::error::PUSH_TOKEN is required"
+            echo "::error::no push credential available"
             exit 2
           fi
           git checkout -B "$BRANCH"
@@ -167,7 +218,7 @@ jobs:
         env:
           BASE: ${{ inputs.base }}
           BRANCH: ${{ inputs.branch }}
-          GH_TOKEN: ${{ secrets.PUSH_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.PUSH_TOKEN }}
           LABEL: ${{ inputs.label }}
           OWNER: ${{ github.repository_owner }}
           TITLE: ${{ inputs.title }}

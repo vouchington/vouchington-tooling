@@ -222,8 +222,13 @@ event. Pin them by full commit SHA. Do not pass `secrets: inherit`.
 - `pnpm-dedupe` checks out the caller with credentials disabled, installs from `node-version-file`
   (default `.nvmrc`) and pnpm 12 (at least seven days old), then runs `pnpm dedupe`. When `pnpm-lock.yaml` changes
   it force-pushes `branch` (default `chore/pnpm-dedupe`) and opens a pull request against `base`
-  (default `main`) with `title` and `label`. Forward `PUSH_TOKEN` by name. That token needs
-  contents and pull-request write, and it is used only for the push and the pull request.
+  (default `main`) with `title` and `label`. Forward `APP_ID` and `APP_PRIVATE_KEY` by name (the
+  org secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`); the publish job mints a
+  GitHub App installation token scoped to the caller repository, so the pull request is authored by
+  the App bot. The App needs contents and pull-request write. Alternatively forward `PUSH_TOKEN`, a
+  token with the same permissions, used only when the App pair is unset; the pull request is then
+  authored by its owner. Setting only one half of the App pair, or no credential, fails the run.
+  The credential is used only for the push and the pull request.
 - `cleanup-artifacts` checks out the caller patterns file and this repository at `job.workflow_sha`,
   builds the CLI, and runs `vouchington gha-artifacts-cleanup sweep`. `patterns-file` is required.
   `older-than-hours` defaults to `6`. The caller workflow needs `actions: write` and `contents: read`,
