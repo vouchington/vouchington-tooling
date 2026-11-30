@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sourced by ghcr-package-retention.sh for --main-history. Expects package_root, packages, apply,
-# keep_main and min_age_days from the caller.
+# keep_main and min_age_days from the caller, and the ghcr_api helpers from ghcr-gh-api.sh.
 
 # shellcheck source=/dev/null
 . "$(dirname "${BASH_SOURCE[0]}")/ghcr-referenced-digests.sh"
@@ -65,18 +65,18 @@ prune_main_history() {
   local filter='.candidates | map(select(.name | IN($referenced[]) | not))[]
     | "\(.id) \(.tags) \(.reason)"'
 
-  local deleted_total=0 package path error deletions id tags reason referenced image resolved
+  local deleted_total=0 stopped=false package path deletions id tags reason referenced image resolved
   for package in "${packages[@]}"; do
     path="$package_root/$package/versions"
-    if ! error=$(gh api --paginate "$path?per_page=100" 2>&1 > "$work/pages"); then
-      case "$error" in
+    if ! ghcr_api "$work/pages" --paginate "$path?per_page=100"; then
+      case "$ghcr_api_error" in
         # A package that was never published has nothing to prune.
         *'(HTTP 404)'*)
           echo "· $package: no such package, skipping"
           continue
           ;;
       esac
-      printf '::error::Could not list %s versions: %s\n' "$package" "$error" >&2
+      printf '::error::Could not list %s versions: %s\n' "$package" "$ghcr_api_error" >&2
       exit 1
     fi
 
@@ -96,7 +96,16 @@ prune_main_history() {
     while read -r id tags reason; do
       [ -n "$id" ] || continue
       if [ "$apply" = true ]; then
-        gh api --method DELETE "$path/$id" > /dev/null < /dev/null
+        if ghcr_budget_spent; then
+          stopped=true
+          break 2
+        fi
+        if ! ghcr_delete "$path/$id"; then
+          printf '::error::Could not delete %s version %s: %s\n' "$package" "$id" \
+            "$ghcr_api_error" >&2
+          echo "Deleted $deleted_total version(s) before the failure."
+          exit 1
+        fi
         echo "  deleted $id $tags ($reason)"
       else
         echo "  would delete $id $tags ($reason)"
@@ -107,6 +116,9 @@ prune_main_history() {
 
   if [ "$apply" = true ]; then
     echo "Deleted $deleted_total version(s)."
+    if [ "$stopped" = true ]; then
+      echo "::notice::Stopped deleting after GHCR_DELETE_BUDGET_SECONDS=$GHCR_DELETE_BUDGET_SECONDS; the next run deletes the rest."
+    fi
   else
     echo "Dry run: $deleted_total version(s) would be deleted. Pass --apply to delete."
   fi
