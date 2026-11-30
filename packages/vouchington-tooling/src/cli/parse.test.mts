@@ -128,7 +128,7 @@ describe('parseCli', () => {
     })
   })
 
-  it('forwards script, pnpm-install, and vitest-blob-manifest arguments', () => {
+  it('forwards script arguments', () => {
     expect(parseCli(['node', 'vouchington', 'gha-output', 'name'])).toEqual({
       kind: 'script',
       command: 'gha-output',
@@ -147,83 +147,21 @@ describe('parseCli', () => {
       args: ['https://x', 'out'],
     })
     expect(
-      parseCli([
-        'node',
-        'vouchington',
-        'download-optional-run-artifacts',
-        '--pattern',
-        'coverage-*',
-        '--dir',
-        'coverage',
-      ]),
-    ).toEqual({
-      kind: 'script',
-      command: 'download-optional-run-artifacts',
-      args: ['--pattern', 'coverage-*', '--dir', 'coverage'],
-    })
-    expect(parseCli(['node', 'vouchington', 'host-pressure-diagnostics'])).toEqual({
-      kind: 'script',
-      command: 'host-pressure-diagnostics',
-      args: [],
-    })
-    expect(
       parseCli(['node', 'vouchington', 'allocate-browser-safe-ports', '2', '--policy', 'p.json']),
     ).toEqual({
       kind: 'script',
       command: 'allocate-browser-safe-ports',
       args: ['2', '--policy', 'p.json'],
     })
-    expect(
-      parseCli([
-        'node',
-        'vouchington',
-        'pnpm-install',
-        '--runner-lifecycle',
-        'persistent',
-        '--install-scripts',
-        'true',
-      ]),
-    ).toEqual({
-      kind: 'pnpm-install',
-      args: ['--runner-lifecycle', 'persistent', '--install-scripts', 'true'],
-    })
-    expect(parseCli(['node', 'vouchington', 'vitest-blob-manifest', 'tooling'])).toEqual({
-      kind: 'vitest-blob-manifest',
-      args: ['tooling'],
-    })
-    expect(parseCli(['node', 'vouchington', 'diagnose-port-collision', '--ports', '2200'])).toEqual(
-      {
-        kind: 'script',
-        command: 'diagnose-port-collision',
-        args: ['--ports', '2200'],
-      },
-    )
     expect(parseCli(['node', 'vouchington', 'prepare-trivy-db'])).toEqual({
       kind: 'script',
       command: 'prepare-trivy-db',
       args: [],
     })
-    expect(
-      parseCli(['node', 'vouchington', 'check-cache-size', '/tmp/cache', '100', 'name']),
-    ).toEqual({
-      kind: 'script',
-      command: 'check-cache-size',
-      args: ['/tmp/cache', '100', 'name'],
-    })
     expect(parseCli(['node', 'vouchington', 'make-shard-matrix', '4'])).toEqual({
       kind: 'script',
       command: 'make-shard-matrix',
       args: ['4'],
-    })
-    expect(parseCli(['node', 'vouchington', 'load-runner-env'])).toEqual({
-      kind: 'script',
-      command: 'load-runner-env',
-      args: [],
-    })
-    expect(parseCli(['node', 'vouchington', 'clean-workspace'])).toEqual({
-      kind: 'script',
-      command: 'clean-workspace',
-      args: [],
     })
     expect(
       parseCli(['node', 'vouchington', 'install-github-release', '--repo', 'owner/name']),
@@ -245,54 +183,6 @@ describe('parseCli', () => {
     expect(parseCli(['node', 'vouchington', 'nuget-central-version', 'a', 'b', 'c', 'd'])).toEqual({
       kind: 'nuget-central-version',
       args: ['a', 'b', 'c', 'd'],
-    })
-    expect(
-      parseCli(['node', 'vouchington', 'swift-semantic-equal', 'base', 'head', 'A.swift']),
-    ).toEqual({
-      kind: 'swift-semantic-equal',
-      args: ['base', 'head', 'A.swift'],
-    })
-    expect(parseCli(['node', 'vouchington', 'harness-admission-lane', '4'])).toEqual({
-      kind: 'script',
-      command: 'harness-admission-lane',
-      args: ['4'],
-    })
-    expect(parseCli(['node', 'vouchington', 'gha-collaborator-trust', 'owner/repo'])).toEqual({
-      kind: 'script',
-      command: 'gha-collaborator-trust',
-      args: ['owner/repo'],
-    })
-  })
-
-  it('parses http-origin flags', () => {
-    expect(parseCli(['node', 'vouchington', 'http-origin'])).toEqual({
-      kind: 'http-origin',
-      field: 'origin',
-      value: '',
-    })
-    expect(
-      parseCli(['node', 'vouchington', 'http-origin', '--field', 'cdn_origin', 'https://x.test']),
-    ).toEqual({
-      kind: 'http-origin',
-      field: 'cdn_origin',
-      value: 'https://x.test',
-    })
-    expect(parseCli(['node', 'vouchington', 'http-origin', '--', '--looks-like-flag'])).toEqual({
-      kind: 'http-origin',
-      field: 'origin',
-      value: '--looks-like-flag',
-    })
-    expect(parseCli(['node', 'vouchington', 'http-origin', '--field'])).toEqual({
-      kind: 'error',
-      message: '--field requires a name',
-    })
-    expect(parseCli(['node', 'vouchington', 'http-origin', '--wat'])).toEqual({
-      kind: 'error',
-      message: 'unknown http-origin option: --wat',
-    })
-    expect(parseCli(['node', 'vouchington', 'http-origin', 'a', 'b'])).toEqual({
-      kind: 'error',
-      message: 'http-origin accepts at most one value',
     })
   })
 

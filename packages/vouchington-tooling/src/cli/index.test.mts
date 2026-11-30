@@ -176,15 +176,8 @@ describe('runCli', () => {
     expect(isMainModule(pathToFileURL(resolve(missing)).href, missing)).toBe(true)
   })
 
-  it('routes nuget and swift commands', async () => {
-    expect(runCli(['node', 'vouchington', 'swift-semantic-equal', 'base'])).toBe(1)
+  it('routes nuget commands', async () => {
     expect(runCli(['node', 'vouchington', 'nuget-central-version', 'a'])).toBe(1)
-  })
-
-  it('routes tmux', async () => {
-    const write = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
-    expect(runCli(['node', 'vouchington', 'tmux', 'bogus'])).toBe(2)
-    write.mockRestore()
   })
 
   it('routes verify-workflow-secrets', async () => {

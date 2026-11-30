@@ -1,12 +1,12 @@
 import type { ChildProcess } from 'node:child_process'
 
-export type BrowserSessionEvent = 'startup' | 'semantic'
+type BrowserSessionEvent = 'startup' | 'semantic'
 export type BrowserSessionExit = { code: number | null; signal: NodeJS.Signals | null }
 export type BrowserSessionOutput = {
   chunk: string | Buffer
   source: 'stderr' | 'stdout'
 }
-export type BrowserSessionTerminationReason =
+type BrowserSessionTerminationReason =
   | 'deadline'
   | 'parent-signal'
   | 'provider-watchdog'
@@ -48,14 +48,14 @@ export type BrowserSessionDeps = {
   setTimeout(callback: () => void, ms: number): unknown
   waitForProcessGroupExit(processGroupId: number, timeoutMs: number): Promise<void>
 }
-export type BrowserSessionWatchdogController = {
+type BrowserSessionWatchdogController = {
   attempt: number
   deadline: number
   now(): number
   process: BrowserSessionProcess
   terminate(reason?: 'provider-watchdog'): void
 }
-export type BrowserSessionWatchdogCleanup = () => void
+type BrowserSessionWatchdogCleanup = () => void
 export type BrowserSessionWatchdog = (
   controller: BrowserSessionWatchdogController,
 ) => void | BrowserSessionWatchdogCleanup | Promise<void | BrowserSessionWatchdogCleanup>

@@ -50,7 +50,7 @@ describe.skipIf(!built)('built CLI with no-mistakes unresolvable', () => {
   })
 
   it('runs a command that does not need no-mistakes', () => {
-    expect(run('http-origin', '--help').status).toBe(0)
+    expect(run('cloc', '--help').status).toBe(0)
   })
 
   it('tells the user which command needs the peer', () => {

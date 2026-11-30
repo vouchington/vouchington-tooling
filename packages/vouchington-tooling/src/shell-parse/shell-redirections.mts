@@ -1,4 +1,4 @@
-export const SHELL_REDIRECTION_OPERATORS = [
+const SHELL_REDIRECTION_OPERATORS = [
   '&>>',
   '<<<',
   '<<-',

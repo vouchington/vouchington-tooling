@@ -22,36 +22,6 @@ parse them. Hyphenated `vouchington-tooling-vX.Y.Z` tags from before v0.6.2 are
 historical. The `Backfill slash release tags` workflow aliases those hyphen tags
 onto the same commits without creating GitHub Releases or publishing to npm.
 
-### Comment-command actions (deprecated)
-
-Deprecated: hook-harness and the triage loop now own comment commands, and `author_association`
-authorization is unreliable. No workflow in this repository uses these actions; they remain only
-because consumers may pin them. Three composite actions for workflows triggered by an
-`issue_comment` command. Pin them like the others and pass nothing through expressions in `run`;
-every input reaches the script through `env`.
-
-- `comment-command-authorize` takes `mode` (`check` by default, or `revalidate`),
-  `allowed-associations` (default `OWNER,COLLABORATOR,MEMBER`), `association` (default the event
-  comment's `author_association`), `comment-id` and `issue-number` (default the event's), and `token`
-  (default `github.token`). It outputs `authorized` and `association`. `check` never calls the API
-  and always succeeds, so gate later steps or jobs on `authorized == 'true'`. `revalidate`
-  refetches the comment by id, requires that it still belongs to `issue-number`, and fails the step
-  when the author no longer qualifies; run it in an escalate job before posting a failure comment.
-- `comment-command-acknowledge` adds an `eyes` reaction to `comment-id` and, when
-  `github.run_attempt` is `1` and `post-run-link` is `true` (default), comments on `issue-number`
-  with a link to the run. A failed reaction or comment only emits a `::warning::` (`command` names
-  the command in it), so the workflow continues. It needs `issues: write`.
-- `comment-command-parse` finds a standalone slash command (`command`, such as `/fix`) in a comment
-  body and extracts the request text that follows it. It outputs `accepted` (`'true'` or `'false'`),
-  `request` and, when `pr-number` is given, `pr-title`. `comment-body` defaults to the event's
-  comment body and reaches the script only through the environment. In the default `first-line`
-  mode the comment's first line must be only the command (surrounding whitespace and CRs ignored,
-  case-sensitive) and every later line is the request, verbatim; code fences are not special. In
-  `whole-body` mode the whole comment must be only the command (leading blank lines reject it,
-  trailing blank lines do not) and the request is empty. `pr-number` reads that pull request's title
-  with `github-token` (default `github.token`, needs `pull-requests: read`) once the comment is
-  accepted. It does not authorize the commenter or acknowledge the comment.
-
 ### Setup and coverage actions
 
 Pin these composite actions the same way as the others (full commit SHA, trailing `# vX.Y.Z`).
@@ -64,14 +34,6 @@ Pin these composite actions the same way as the others (full commit SHA, trailin
   checked-out commit's ancestry (`refs/remotes/origin/ci-head`), deepening a shallow clone, so
   merge-base and diff tools resolve them without pulling every branch. The optional `filter` input
   (for example `blob:none`) adds a partial-clone filter. Run it after `actions/checkout`.
-- `issue-comment-context` (deprecated; the triage loop and hook-harness own comment commands)
-  snapshots an issue or pull request `number` for an agent prompt as JSON:
-  `body`, `labels`, the newest `max-comments` comments (default 100; `id`, `author`, `body`,
-  `bodyTruncated`, `created_at`, `updated_at`) with each body cut to `max-comment-chars` (default
-  2000), and `commentSnapshot` (`total`, `included`, `capped`, `maxCommentChars`). It writes
-  `output-path` (default `issue-context.json`) and returns the `context-file` and `context`
-  outputs. `repository` and `token` default to the current repository and `github.token`; the job
-  needs `issues: read`.
 - `upload-full-lcov` validates a lowercase hyphen-delimited `suite` and uploads `path` (default
   `coverage-full/lcov.info`) as the `lcov-full-<suite><name-suffix>` artifact, kept `retention-days`
   (default 1; public repositories may pass up to 7).
@@ -179,80 +141,19 @@ vouchington ast-grep-pack
 vouchington gha-output name
 vouchington gha-needs-results
 vouchington download-with-diagnostics <url> <destination>
-vouchington download-optional-run-artifacts --pattern 'coverage-*' --dir ./coverage-fallback
-vouchington download-optional-run-artifacts --name coverage-tooling --name coverage-web --dir ./coverage-fallback
-vouchington host-pressure-diagnostics
 vouchington allocate-browser-safe-ports 2 --policy ./policy.json --forbidden-ports ./ports.json
-vouchington diagnose-port-collision --ports "2200 2216"
 vouchington prepare-trivy-db
 vouchington gha-artifacts-cleanup run --run-id 123 --keep-pattern 'plan-*'
 vouchington agent-issue-labels labels-from-paths --labeler .github/labeler.yml src/a.ts
 vouchington agent-issue-labels ensure-labels --policy-file labels.json --repo owner/name bug
-vouchington http-origin --field cdn_origin https://images.example.com
-vouchington vitest-blob-manifest <suite> [reports-directory]
-vouchington vitest-report-attempt write <directory> <suite>
-vouchington vitest-report-attempt read <root>
-vouchington prepare-vitest-reports [primary-directory] [fallback-directory] [output-directory]
-vouchington pnpm-install --runner-lifecycle persistent --install-scripts true
-vouchington check-cache-size /tmp/cache 1048576 node-modules
 vouchington make-shard-matrix 4
-vouchington load-runner-env
-vouchington clean-workspace
 vouchington install-github-release --repo lycheeverse/lychee --version 0.24.2 --asset 'lychee-{platform}.tar.gz' --bin lychee
 vouchington run-with-timeout 120 10 docker push example
 vouchington lint-links --offline
 vouchington wait-for-apt-locks
-vouchington install-playwright-chromium-arm64
 vouchington ghcr-package-retention example%2Fapi
-vouchington harness-admission-lane 4
 vouchington nuget-central-version trusted.props candidate.props metadata.json out.props
-vouchington swift-semantic-equal BASE HEAD App.swift
 ```
-
-`pnpm-install` runs the `pnpm` on `PATH` and never reads the consumer's `packageManager` field, so
-consumers need no pnpm pin. It works with pnpm 11 and 12. The metadata fingerprint includes
-`pnpm --version` and every workspace manifest, so changing either triggers one reconciling install.
-
-For persistent `pnpm-install`, v5 metadata tracks structural inputs separately from the
-`--install-scripts` policy and records `scriptsEnabledInstallVerified` only after pnpm reports a
-parseable empty `pendingBuilds` ledger. A v4, malformed, or missing stamp on a populated tree, a
-matching stamp with pending or unreadable build state, and an unverified scripts-enabled tree all
-use two script-free forced reconciliation passes. If a scripts-enabled install or
-reconciliation leaves a parseable nonempty ledger, it completes pnpm's own generic
-`pnpm rebuild --pending --recursive` finalization. Before that rebuild, it safely deduplicates
-identical pending IDs. After rebuilding, it removes only residual IDs proven absent from pnpm's
-current workspace and installed virtual-store lockfiles, without dropping live dependencies or workspace importers. Removed stale IDs are reported. This covers
-pnpm 11.13.1's duplicate-importer and stale-package ledger behavior, then rechecks native and workspace-link health and
-requires an empty ledger. Unreadable or unresolved ledger state fails without refreshing the stamp
-for scripts-enabled runs. Scripts-disabled installs can finish with unreadable state, but
-write an unverified stamp so the next scripts-enabled invocation reconciles. They retain
-verification only when the matching prior stamp was verified and pnpm still reports an empty ledger.
-An isolated native-binary mismatch uses one strict forced install only when structural provenance
-matches, workspace links are valid, and pnpm records empty `ignoredBuilds` and `pendingBuilds` ledgers;
-otherwise it retains two script-free reconciliation passes plus generic pending finalization. Native and workspace-link health
-are verified after the two script-free passes and any generic pending rebuild, before its metadata
-stamp is refreshed. `ignoredBuilds` remains consumer policy, but
-disqualifies isolated native repair.
-The command emits a structured non-secret provenance diagnostic identifying changed structural
-categories, the last script policy, script capability, and native-binary health.
-
-`download-optional-run-artifacts` uses the current Actions run and host. Pattern mode discovers
-non-expired artifacts across the run, keeps the first result for each name (matching `gh run
-download`), and extracts each selected name into its own directory. Ordinary absence is reported as
-`availability=unavailable`. Artifact listing retries up to three times with bounded backoff;
-exhausted transport errors, invalid names, and cancellation remain hard failures.
-
-Name mode takes one or more `--name <artifact>` flags (mutually exclusive with `--pattern`), lists
-the run's artifacts once, and extracts every requested name that is present into `<dir>/<name>`.
-Names are matched literally, in request order, with repeats downloaded once; empty names, `.`, `..`,
-and names containing `/`, `\`, or a line break are rejected before anything is listed. Requested
-names absent from the run are expected (callers pass a superset such as retry-attempt variants) and
-are skipped with a single bounded `::notice::` (the absent count, the first three names, then
-`and N more`) and never one line per name. `availability=available` means at least one requested
-artifact was downloaded; `availability=unavailable` (exit 0) means none was
-present. A present artifact whose download fails is a hard failure: the helper stops at the first
-one, prints `download failed artifact=<name> exit=<n>`, exits non-zero (a downloader exit of 3 is
-reported as 1 so it cannot be mistaken for absence), and writes no `availability` output.
 
 Machine-wide agent settings now belong to [vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).
 Use its `configure-agents.sh` and `diagnose-agents.sh`; see [the migration note](docs/agent-config.md).
@@ -268,21 +169,16 @@ import { isRunnerReservedPort, runnerPortPolicy } from 'vouchington-tooling/runn
 import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
 import { splitSqlStatements } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
-import { writeVitestBlobManifest } from 'vouchington-tooling/vitest-blob-manifest'
-import { prepareVitestReports } from 'vouchington-tooling/vitest-reports'
-import { runInstallLifecycle, validateReleaseAgePolicy } from 'vouchington-tooling/pnpm-install'
 import {
   buildSharedContext,
   installFakeGit,
   runNamedChecks,
 } from 'vouchington-tooling/shared-context'
-import { writeSelectedFilesOutput } from 'vouchington-tooling/gha-selected-files'
 import { createArtifactClassifier, runCleanup } from 'vouchington-tooling/gha-artifacts-cleanup'
 import { ensureLabels, labelsFromPaths, runBatchCli } from 'vouchington-tooling/agent-issue-labels'
 // Batch issue preflight (read-only): `await runBatchCli({ allowedRepos: ['owner/name'] })` runs
 // `preflight --session-dir <dir> --repo owner/name` against <dir>/manifest.json, writes
 // <dir>/preflight-report.json, and sets the exit code; `labelerPath` defaults to .github/labeler.yml.
-import { validateOptionalHttpOrigin } from 'vouchington-tooling/http-origin'
 // Replay recorded raw `.http` responses through an SDK `fetch` or AWS SDK v3 `requestHandler`:
 // const replay = createProviderReplay({ chunkBytes: 3 })
 // replay.respondWith(loadRecordedResponse('ok.http', { fixtureRoot: new URL('./fixtures/', import.meta.url) }))
@@ -292,24 +188,8 @@ import {
   createProviderReplay,
   loadRecordedResponse,
 } from 'vouchington-tooling/provider-replay'
-import { boundPendingLine, splitCompleteLines } from 'vouchington-tooling/process-line-buffer'
-import { decide } from 'vouchington-tooling/transient-retry'
-import { parseCsvRows } from 'vouchington-tooling/csv'
-import { readResponseBody } from 'vouchington-tooling/http-body'
-import { parseReviewPayload } from 'vouchington-tooling/gha-review-payload'
-import { nextPageUrlFromLinkHeader } from 'vouchington-tooling/http-link-pagination'
-import {
-  cmdUpload,
-  discoverDownloadControl,
-  mintPrefixUploadControl,
-} from 'vouchington-tooling/coverage-transport'
-import { pruneDeployedRuntimeDeps } from 'vouchington-tooling/pnpm-deploy'
-import { parseDockerfileRuntimeImages } from 'vouchington-tooling/dockerfile-parse'
 import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { runCiLocal } from 'vouchington-tooling/ci-local'
-import { rateLimitDelay } from 'vouchington-tooling/gha-rate-limit'
-import { parseCheckpoint } from 'vouchington-tooling/gha-pr-checkpoint'
-import { checkWorkspaceGatesPolicy } from 'vouchington-tooling/workspace-gates'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'
 import { checkPublicSourceLiterals } from 'vouchington-tooling/public-source-literals'
 import { requireUpToDate } from 'vouchington-tooling/require-up-to-date'
@@ -318,7 +198,6 @@ import { runGitleaksDirectoryScan } from 'vouchington-tooling/gitleaks-directory
 import { runAstGrepExamples } from 'vouchington-tooling/ast-grep-examples'
 import { astGrepPackPaths } from 'vouchington-tooling/ast-grep-pack'
 import { validateNugetUpdate } from 'vouchington-tooling/nuget-central-version'
-import { normalizeSwiftSource } from 'vouchington-tooling/swift-semantic-equal'
 import { isSwiftCodeOffset } from 'vouchington-tooling/swift-source-offset'
 import { validateResolvedPinDelta } from 'vouchington-tooling/swift-resolved-pin-delta'
 import { runGh, runGit } from 'vouchington-tooling/gh-cli'
@@ -332,10 +211,8 @@ URL, deduplicated by key (`#N` or lowercased `owner/repo#N`).
 scoped, such as a "Related issues" section.
 
 `sql-ast` requires the optional dependency `@libpg-query/parser`. `sql-scanner` does not.
-`dockerfile-parse` uses `dockerfile-ast`.
 
-Security-sensitive helpers are provider-neutral and fail closed on malformed artifacts, payloads,
-response bodies, and pagination links. Product policy, credentials, and network transport remain in
+Security-sensitive helpers are provider-neutral and fail closed on malformed artifacts. Product policy, credentials, and network transport remain in
 the consuming repository.
 
 ### `eslint-plugin-vouchington`

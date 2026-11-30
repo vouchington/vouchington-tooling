@@ -25,18 +25,11 @@
     "README.md"
   ],
   "type": "module",
-  "main": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
   "exports": {
     "./config-inventory": {
       "types": "./dist/config-inventory/index.d.mts",
       "import": "./dist/config-inventory/index.mjs",
       "default": "./dist/config-inventory/index.mjs"
-    },
-    ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs",
-      "default": "./dist/index.mjs"
     },
     "./skill-discovery": {
       "types": "./dist/skill-discovery/index.d.mts",
@@ -52,16 +45,6 @@
       "types": "./dist/host-storage/index.d.mts",
       "import": "./dist/host-storage/index.mjs",
       "default": "./dist/host-storage/index.mjs"
-    },
-    "./command-policy": {
-      "types": "./dist/command-policy/index.d.mts",
-      "import": "./dist/command-policy/index.mjs",
-      "default": "./dist/command-policy/index.mjs"
-    },
-    "./shell-parse": {
-      "types": "./dist/shell-parse/index.d.mts",
-      "import": "./dist/shell-parse/index.mjs",
-      "default": "./dist/shell-parse/index.mjs"
     },
     "./sql-ast": {
       "types": "./dist/sql-ast/index.d.mts",
@@ -113,40 +96,15 @@
       "import": "./dist/ast-grep-pack/index.mjs",
       "default": "./dist/ast-grep-pack/index.mjs"
     },
-    "./vitest-blob-manifest": {
-      "types": "./dist/vitest-blob-manifest/index.d.mts",
-      "import": "./dist/vitest-blob-manifest/index.mjs",
-      "default": "./dist/vitest-blob-manifest/index.mjs"
-    },
-    "./vitest-reports": {
-      "types": "./dist/vitest-blob-manifest/reports.d.mts",
-      "import": "./dist/vitest-blob-manifest/reports.mjs",
-      "default": "./dist/vitest-blob-manifest/reports.mjs"
-    },
-    "./pnpm-install": {
-      "types": "./dist/pnpm-install/index.d.mts",
-      "import": "./dist/pnpm-install/index.mjs",
-      "default": "./dist/pnpm-install/index.mjs"
-    },
     "./shared-context": {
       "types": "./dist/shared-context/index.d.mts",
       "import": "./dist/shared-context/index.mjs",
       "default": "./dist/shared-context/index.mjs"
     },
-    "./source-module-graph": {
-      "types": "./dist/source-module-graph/index.d.mts",
-      "import": "./dist/source-module-graph/index.mjs",
-      "default": "./dist/source-module-graph/index.mjs"
-    },
     "./story-coverage": {
       "types": "./dist/story-coverage/index.d.mts",
       "import": "./dist/story-coverage/index.mjs",
       "default": "./dist/story-coverage/index.mjs"
-    },
-    "./gha-selected-files": {
-      "types": "./dist/gha-selected-files/index.d.mts",
-      "import": "./dist/gha-selected-files/index.mjs",
-      "default": "./dist/gha-selected-files/index.mjs"
     },
     "./gha-artifacts-cleanup": {
       "types": "./dist/gha-artifacts-cleanup/index.d.mts",
@@ -158,30 +116,10 @@
       "import": "./dist/agent-issue-labels/index.mjs",
       "default": "./dist/agent-issue-labels/index.mjs"
     },
-    "./http-origin": {
-      "types": "./dist/http-origin/index.d.mts",
-      "import": "./dist/http-origin/index.mjs",
-      "default": "./dist/http-origin/index.mjs"
-    },
-    "./process-line-buffer": {
-      "types": "./dist/process-line-buffer/index.d.mts",
-      "import": "./dist/process-line-buffer/index.mjs",
-      "default": "./dist/process-line-buffer/index.mjs"
-    },
-    "./browser-session-runner": {
-      "types": "./dist/browser-session-runner/index.d.mts",
-      "import": "./dist/browser-session-runner/index.mjs",
-      "default": "./dist/browser-session-runner/index.mjs"
-    },
     "./pg-schema-snapshot": {
       "types": "./dist/pg-schema-snapshot/index.d.mts",
       "import": "./dist/pg-schema-snapshot/index.mjs",
       "default": "./dist/pg-schema-snapshot/index.mjs"
-    },
-    "./openapi-document": {
-      "types": "./dist/openapi-document/index.d.mts",
-      "import": "./dist/openapi-document/index.mjs",
-      "default": "./dist/openapi-document/index.mjs"
     },
     "./contract-schema": {
       "types": "./dist/contract-schema/index.d.mts",
@@ -192,16 +130,6 @@
       "types": "./dist/api-fixtures/index.d.mts",
       "import": "./dist/api-fixtures/index.mjs",
       "default": "./dist/api-fixtures/index.mjs"
-    },
-    "./transient-retry": {
-      "types": "./dist/transient-retry/index.d.mts",
-      "import": "./dist/transient-retry/index.mjs",
-      "default": "./dist/transient-retry/index.mjs"
-    },
-    "./csv": {
-      "types": "./dist/csv/index.d.mts",
-      "import": "./dist/csv/index.mjs",
-      "default": "./dist/csv/index.mjs"
     },
     "./markdown": {
       "types": "./dist/markdown/index.d.mts",
@@ -228,45 +156,10 @@
       "import": "./dist/markdown-canonical-children/index.mjs",
       "default": "./dist/markdown-canonical-children/index.mjs"
     },
-    "./http-body": {
-      "types": "./dist/http-body/index.d.mts",
-      "import": "./dist/http-body/index.mjs",
-      "default": "./dist/http-body/index.mjs"
-    },
-    "./ast-grep-rule": {
-      "types": "./dist/ast-grep-rule/index.d.mts",
-      "import": "./dist/ast-grep-rule/index.mjs",
-      "default": "./dist/ast-grep-rule/index.mjs"
-    },
-    "./gha-review-payload": {
-      "types": "./dist/gha-review-payload/index.d.mts",
-      "import": "./dist/gha-review-payload/index.mjs",
-      "default": "./dist/gha-review-payload/index.mjs"
-    },
     "./provider-replay": {
       "types": "./dist/provider-replay/index.d.mts",
       "import": "./dist/provider-replay/index.mjs",
       "default": "./dist/provider-replay/index.mjs"
-    },
-    "./http-link-pagination": {
-      "types": "./dist/http-link-pagination/index.d.mts",
-      "import": "./dist/http-link-pagination/index.mjs",
-      "default": "./dist/http-link-pagination/index.mjs"
-    },
-    "./coverage-transport": {
-      "types": "./dist/coverage-transport/index.d.mts",
-      "import": "./dist/coverage-transport/index.mjs",
-      "default": "./dist/coverage-transport/index.mjs"
-    },
-    "./pnpm-deploy": {
-      "types": "./dist/pnpm-deploy/index.d.mts",
-      "import": "./dist/pnpm-deploy/index.mjs",
-      "default": "./dist/pnpm-deploy/index.mjs"
-    },
-    "./dockerfile-parse": {
-      "types": "./dist/dockerfile-parse/index.d.mts",
-      "import": "./dist/dockerfile-parse/index.mjs",
-      "default": "./dist/dockerfile-parse/index.mjs"
     },
     "./scc-complexity": {
       "types": "./dist/scc-complexity/index.d.mts",
@@ -277,21 +170,6 @@
       "types": "./dist/ci-local/index.d.mts",
       "import": "./dist/ci-local/index.mjs",
       "default": "./dist/ci-local/index.mjs"
-    },
-    "./gha-rate-limit": {
-      "types": "./dist/gha-rate-limit/index.d.mts",
-      "import": "./dist/gha-rate-limit/index.mjs",
-      "default": "./dist/gha-rate-limit/index.mjs"
-    },
-    "./gha-pr-checkpoint": {
-      "types": "./dist/gha-pr-checkpoint/index.d.mts",
-      "import": "./dist/gha-pr-checkpoint/index.mjs",
-      "default": "./dist/gha-pr-checkpoint/index.mjs"
-    },
-    "./workspace-gates": {
-      "types": "./dist/workspace-gates/index.d.mts",
-      "import": "./dist/workspace-gates/index.mjs",
-      "default": "./dist/workspace-gates/index.mjs"
     },
     "./dependency-license-policy": {
       "types": "./dist/dependency-license-policy/index.d.mts",
@@ -328,11 +206,6 @@
       "import": "./dist/storybook-browser-runner/index.mjs",
       "default": "./dist/storybook-browser-runner/index.mjs"
     },
-    "./tmux": {
-      "types": "./dist/tmux/index.d.mts",
-      "import": "./dist/tmux/index.mjs",
-      "default": "./dist/tmux/index.mjs"
-    },
     "./runner-policy": {
       "types": "./dist/runner-policy/index.d.mts",
       "import": "./dist/runner-policy/index.mjs",
@@ -347,11 +220,6 @@
       "types": "./dist/nuget-central-version/index.d.mts",
       "import": "./dist/nuget-central-version/index.mjs",
       "default": "./dist/nuget-central-version/index.mjs"
-    },
-    "./swift-semantic-equal": {
-      "types": "./dist/swift-semantic-equal/index.d.mts",
-      "import": "./dist/swift-semantic-equal/index.mjs",
-      "default": "./dist/swift-semantic-equal/index.mjs"
     },
     "./swift-source-offset": {
       "types": "./dist/swift-source-offset/index.d.mts",
@@ -424,16 +292,6 @@
       "default": "./dist/coverage-scope/index.mjs"
     },
     "./package.json": "./package.json",
-    "./basic-auth-doc-sync": {
-      "types": "./dist/basic-auth-doc-sync/index.d.mts",
-      "import": "./dist/basic-auth-doc-sync/index.mjs",
-      "default": "./dist/basic-auth-doc-sync/index.mjs"
-    },
-    "./basic-auth-doc-sync/runbook": {
-      "types": "./dist/basic-auth-doc-sync/runbook.d.mts",
-      "import": "./dist/basic-auth-doc-sync/runbook.mjs",
-      "default": "./dist/basic-auth-doc-sync/runbook.mjs"
-    },
     "./finite-enum-ripple": {
       "types": "./dist/finite-enum-ripple/index.d.mts",
       "import": "./dist/finite-enum-ripple/index.mjs",
@@ -499,8 +357,6 @@
     "@typescript-eslint/parser": "^8.73.0",
     "coverage-check": "0.18.1",
     "csv-parse": "7.0.3",
-    "csv-stringify": "6.9.0",
-    "dockerfile-ast": "0.7.1",
     "picomatch": "4.0.7",
     "remark": "15.0.1",
     "remark-gfm": "4.0.1",

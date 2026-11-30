@@ -1,20 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('./commands/pnpm-install.mts', () => ({
-  runPnpmInstallCli: vi.fn(async () => 0),
-}))
-vi.mock('./commands/vitest-blob-manifest.mts', () => ({
-  runVitestBlobManifestCommand: vi.fn(() => 0),
-}))
-vi.mock('./commands/vitest-report-attempt.mts', () => ({
-  runVitestReportAttemptCommand: vi.fn(() => 0),
-}))
-vi.mock('./commands/prepare-vitest-reports.mts', () => ({
-  runPrepareVitestReportsCommand: vi.fn(() => 0),
-}))
-vi.mock('./commands/hook.mts', () => ({
-  runHookCommand: vi.fn(async () => 0),
-}))
 vi.mock('./commands/cloc.mts', () => ({
   runClocCommand: vi.fn(async () => 0),
 }))
@@ -39,11 +24,6 @@ vi.mock('./commands/worktree.mts', () => ({
 
 import { runCli } from './index.mts'
 import { runWorktreeCommand } from './commands/worktree.mts'
-import { runPnpmInstallCli } from './commands/pnpm-install.mts'
-import { runVitestBlobManifestCommand } from './commands/vitest-blob-manifest.mts'
-import { runVitestReportAttemptCommand } from './commands/vitest-report-attempt.mts'
-import { runPrepareVitestReportsCommand } from './commands/prepare-vitest-reports.mts'
-import { runHookCommand } from './commands/hook.mts'
 import { runClocCommand } from './commands/cloc.mts'
 import { runCoverageScopeCheckCommand } from './commands/coverage-scope-check.mts'
 import { runTrivyPolicyCommand } from './commands/trivy-policy.mts'
@@ -52,39 +32,6 @@ import { runDockerImageMirrorCommand } from './commands/docker-image-mirror.mts'
 import { runStorybookBrowserRunnerCommand } from './commands/storybook-browser-runner.mts'
 
 describe('runCli extract command dispatch', () => {
-  afterEach(() => {
-    vi.mocked(runPnpmInstallCli).mockClear()
-    vi.mocked(runVitestBlobManifestCommand).mockClear()
-    vi.mocked(runVitestReportAttemptCommand).mockClear()
-    vi.mocked(runPrepareVitestReportsCommand).mockClear()
-  })
-
-  it('forwards pnpm-install and vitest-blob-manifest to their commands', async () => {
-    await expect(
-      runCli([
-        'node',
-        'vouchington',
-        'pnpm-install',
-        '--runner-lifecycle',
-        'persistent',
-        '--install-scripts',
-        'true',
-      ]),
-    ).resolves.toBe(0)
-    expect(vi.mocked(runPnpmInstallCli)).toHaveBeenCalledOnce()
-    expect(runCli(['node', 'vouchington', 'vitest-blob-manifest', 'tooling'])).toBe(0)
-    expect(vi.mocked(runVitestBlobManifestCommand)).toHaveBeenCalledWith(['tooling'])
-    expect(runCli(['node', 'vouchington', 'vitest-report-attempt', 'read', 'markers'])).toBe(0)
-    expect(runVitestReportAttemptCommand).toHaveBeenCalledWith(['read', 'markers'])
-    expect(runCli(['node', 'vouchington', 'prepare-vitest-reports'])).toBe(0)
-    expect(runPrepareVitestReportsCommand).toHaveBeenCalledWith([])
-  })
-
-  it('forwards the hook subcommand and its arguments', async () => {
-    await expect(runCli(['node', 'vouchington', 'hook', 'post-tool-use'])).resolves.toBe(0)
-    expect(runHookCommand).toHaveBeenCalledWith(['post-tool-use'])
-  })
-
   it('forwards the cloc subcommand and its arguments', async () => {
     await expect(runCli(['node', 'vouchington', 'cloc', '--config', 'c.json'])).resolves.toBe(0)
     expect(runClocCommand).toHaveBeenCalledWith(['--config', 'c.json'])

@@ -1,7 +1,7 @@
 import type { ParsedCli } from './parse.mts'
 import { parseOptions } from './parse-direct-options.mts'
 
-export { parseHttpOrigin, parseLinkSkill } from './parse-direct-options.mts'
+export { parseLinkSkill } from './parse-direct-options.mts'
 
 export function parseRunnerPortPolicy(args: readonly string[]): ParsedCli {
   const options = parseOptions(args, ['file', 'reserved'], 'runner-port-policy', (flag) =>

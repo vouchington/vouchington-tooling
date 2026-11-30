@@ -7,7 +7,6 @@ type FlagOptionFailure = { kind: 'error'; message: string } | { kind: 'help' }
 type LinkSkillCli =
   | FlagOptionFailure
   | { kind: 'link-skill'; name: string; sourceRoot: string; targetRoot: string }
-type HttpOriginCli = FlagOptionFailure | { kind: 'http-origin'; field: string; value: string }
 
 export function parseLinkSkill(args: readonly string[]): LinkSkillCli {
   const [name, ...flags] = args
@@ -26,33 +25,6 @@ export function parseLinkSkill(args: readonly string[]): LinkSkillCli {
     sourceRoot,
     targetRoot,
   }
-}
-
-export function parseHttpOrigin(args: readonly string[]): HttpOriginCli {
-  let field = 'origin'
-  const values: string[] = []
-  let index = 0
-  while (index < args.length) {
-    const flag = args[index]!
-    index += 1
-    if (flag === '--help' || flag === '-h') return { kind: 'help' }
-    if (flag === '--field') {
-      const value = args[index]
-      if (value === undefined) return { kind: 'error', message: '--field requires a name' }
-      field = value
-      index += 1
-      continue
-    }
-    if (flag === '--') {
-      values.push(...args.slice(index))
-      break
-    }
-    if (flag.startsWith('-'))
-      return { kind: 'error', message: `unknown http-origin option: ${flag}` }
-    values.push(flag)
-  }
-  if (values.length > 1) return { kind: 'error', message: 'http-origin accepts at most one value' }
-  return { kind: 'http-origin', field, value: values[0] ?? '' }
 }
 
 export function parseOptions(
