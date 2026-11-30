@@ -110,11 +110,13 @@ if [[ "$*" == *"--method DELETE"*"/versions/2" ]]; then
   echo 'HTTP 404: Not Found (HTTP 404)' >&2; exit 1
 fi
 if once list; then echo 'HTTP 503: Unavailable (HTTP 503)' >&2; exit 1; fi
+if once list-html; then echo 'gh: HTTP 504' >&2; exit 1; fi
 ${listing}
 `,
     )
     expect({ status: result.status, stderr: result.stderr }).toMatchObject({ status: 0 })
     expect(result.stderr).toContain('retrying after 0s (attempt 1/4): HTTP 503')
+    expect(result.stderr).toContain('retrying after 0s (attempt 2/4): gh: HTTP 504')
     expect(result.stdout).toContain('delete: version 1')
     expect(result.stdout).toContain('delete: version 2')
     expect(result.stdout).toContain('Deleted 2 version(s); 0 failed.')
