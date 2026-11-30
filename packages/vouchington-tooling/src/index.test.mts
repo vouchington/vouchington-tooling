@@ -12,7 +12,6 @@ import {
   pruneDeployedRuntimeDeps,
   SCC_COMPLEXITY_LIMIT,
   CHECKPOINT_MARKER,
-  isConformingCiFailureBlock,
   INSTALL_TERMINATION_FAILED,
   isReleaseAgeViolation,
   isRunnerReservedPort,
@@ -75,7 +74,6 @@ describe('package exports', () => {
     expect(typeof pruneDeployedRuntimeDeps).toBe('function')
     expect(SCC_COMPLEXITY_LIMIT).toBe(50)
     expect(CHECKPOINT_MARKER).toBe('pr-checkpoint:v1')
-    expect(typeof isConformingCiFailureBlock).toBe('function')
     expect(
       selectHarnessSession(inspectHarnessEnvironment({ CODEX_THREAD_ID: 'root-session' }), [
         'codex',

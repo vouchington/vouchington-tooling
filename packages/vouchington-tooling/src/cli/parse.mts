@@ -40,9 +40,6 @@ export type ParsedCli =
   | { kind: 'http-origin'; field: string; value: string }
   | { kind: 'retrospective-transcript'; args: string[] }
   | { kind: 'link-skill'; name: string; sourceRoot: string; targetRoot: string }
-  | { kind: 'retrospective-facts'; args: string[] }
-  | { kind: 'agent-blackboard'; args: string[] }
-  | { kind: 'mcp'; args: string[] }
   | { kind: 'hook'; args: string[] }
   | { kind: 'worktree'; args: string[] }
   | { kind: 'transient-retry'; args: string[] }

@@ -9,82 +9,11 @@ Public tooling extracted from the Vouchington product monorepo. Two npm packages
 
 Both packages are published to npm. Releases go through the `Release` workflow (`workflow_dispatch`) using npm trusted publishing (OIDC). Do not publish from a laptop.
 
-## Agent plugins
+## Agent workflow
 
-The repository also publishes the public [`vouchington-workflow`](./plugins/vouchington-workflow)
-agent plugin. It provides blackboard journaling, retrospective and follow-up review, issue
-organization and taxonomy review, pull-request triage, and pull-request-description skills. The
-plugin uses one canonical `skills/` tree for every supported host; consumer repositories add their
-local mechanics and policy in repository-local instruction files or thin wrapper skills. Issue
-organization applies existing labels, milestones, and projects without extra approval, and
-taxonomy review requires explicit approval before creating labels.
-Consumers still own repository defaults, taxonomy definitions, templates, and stricter policy.
-
-The generic skills that used to live here (implementation, commits, planning, issues, CI logs,
-follow-up review, testing, PostgreSQL, Dependabot, GitHub Actions, npm publishing, package metadata,
-static analysis, security triage, stacked pull requests) now live in the
-[`jonathanong/skills`](https://github.com/jonathanong/skills) plugin. Stacked pull requests are
-covered by the `pr-shepherd:pr-shepherd` skill.
-
-Domain skill entrypoints read applicable `AGENTS.md` and a repository-local adapter when present.
-The default adapter is `.agents/skills/<canonical-name>/SKILL.md`. A previously read adapter or
-canonical skill is not loaded again. This is agent guidance, not runtime concatenation or a new
-loader API; linked files and plugin installation alone do not prove an adapter was read. Workflow
-references load by phase.
-
-These integrations are opt-in. Installing a package or cloning this repository does not enable an AI
-coding platform, transcript adapter, workflow, or CI provider. Select only the plugin directories,
-transcript formats, and provider-specific Actions adapters that your repository explicitly adopts;
-generic skills remain host-neutral and read the consuming repository's local instructions.
-
-This repository adopts Agent Blackboard for durable agent-session notes. The `vouchington-workflow`
-journaling skills call the tools of the [`vouchington mcp` server](packages/vouchington-tooling/docs/mcp-server.md),
-which vouchington-machines registers once per machine as `vouchington-tooling` in each harness,
-not per repository; it also disables the upstream `agent-blackboard` plugin machine-wide (decision
-vouchington#1019). This repository carries no MCP, Claude settings, or Codex config for it. Credential-management commands remain CLI-only. MCP is the supported path.
-When it is unavailable, the journaling skill has agents tell the human how to restore it; its CLI
-fallback is a last resort and requires both a journal entry and a human-facing notice.
-
-### Install (opt-in)
-
-Codex:
-
-```bash
-codex plugin marketplace add vouchington/vouchington-tooling --ref main
-codex plugin add vouchington-workflow@vouchington
-```
-
-Claude:
-
-```bash
-claude plugin marketplace add vouchington/vouchington-tooling --sparse .claude-plugin plugins
-claude plugin install vouchington-workflow@vouchington
-```
-
-Grok:
-
-```bash
-grok plugin install vouchington/vouchington-tooling#plugins/vouchington-workflow
-```
-
-Other Claude-compatible clients that support the same direct-install syntax can select the
-plugin directory.
-
-Cursor loads local Agent Plugins. Clone the source once and link its plugin directory into Cursor's
-local plugin root, then restart Cursor or reload the window:
-
-```bash
-mkdir -p ~/.cursor/plugins/sources ~/.cursor/plugins/local
-git clone --depth 1 https://github.com/vouchington/vouchington-tooling.git \
-  ~/.cursor/plugins/sources/vouchington-tooling
-ln -s ~/.cursor/plugins/sources/vouchington-tooling/plugins/vouchington-workflow \
-  ~/.cursor/plugins/local/vouchington-workflow
-```
-
-The clone and symlink commands intentionally fail if either target already exists, preventing an
-update from overwriting or nesting an existing local plugin.
-
-Centralized Cursor marketplace publication is not part of this repository change.
+This repository no longer publishes the `vouchington-workflow` agent plugin, its marketplace entries,
+or the `vouchington mcp` journaling server. Journaling and coordination live in
+[`agent-blackboard`](https://www.npmjs.com/package/agent-blackboard) and the agent-journaling skills.
 
 ## GitHub Actions
 
@@ -431,9 +360,6 @@ exceedsLargeDiffThreshold(countDiffLineChanges(diffText), {
 `sql-ast` requires the optional dependency `@libpg-query/parser`. `sql-scanner` does not.
 `dockerfile-parse` uses `dockerfile-ast`.
 
-`composeRetrospective` (`vouchington-tooling/agent-blackboard`) assesses `## CI Failures` and
-`## Sandbox & Permission Audit` from journal entries with `journal: {journalLoader}`.
-
 Security-sensitive helpers are provider-neutral and fail closed on malformed artifacts, payloads,
 response bodies, and pagination links. Product policy, credentials, and network transport remain in
 the consuming repository.
@@ -475,9 +401,3 @@ Run the local CLI after a build:
 ```bash
 node packages/vouchington-tooling/dist/cli/index.mjs --help
 ```
-
-Validated journal and retrospective feedback uses the existing `agent-blackboard` subpath. Explicit
-interactive mode persists sanitized pending records in a bounded outbox; autonomous mode
-requires fresh online admission and acknowledged terminal readback. Work outcome, evidence coverage,
-and delivery remain separate. See the [feedback contract](packages/vouchington-tooling/README.md#validated-feedback-and-delivery)
-for current APIs, privacy bounds, stable event replay, and the breaking journal writer adoption.

@@ -47,9 +47,6 @@ Commands:
   swift-semantic-equal          Compare Swift sources ignoring comments and whitespace
   retrospective-transcript      Format facts from Claude-compatible, Codex, or Grok transcripts
   link-skill                    Link one packaged skill into an explicit consumer directory
-  retrospective-facts           Gather immutable facts for a retrospective
-  agent-blackboard              Probe an Agent Blackboard deployment, classify distill sessions, manage snapshots
-  mcp                           Serve the agent-blackboard journal tools over stdio (MCP)
   hook                          Run a repository policy module as a pre/post tool-use hook
   worktree                      Reclaim finished git worktrees (dry run unless --yes)
   tmux                          Run configured dev windows in tmux; name panes; agent reminders
@@ -130,20 +127,6 @@ dead-code --baseline PATH [--seed|--update] [--config PATH] [--binary PATH] [--r
 swift-semantic-equal <base> <head> <file.swift>
 retrospective-transcript [--session-id ID] [--jsonl PATH] [--projects-dir PATH] [--codex-sessions-dir PATH] [--grok-sessions-dir PATH] [--since ISO] [--until ISO]
 link-skill <name> --source-root <skills-dir> --target-root <consumer-skills-dir>  Link a packaged or repository-local skill
-retrospective-facts (--pr NUMBER | --branch NAME | --no-pr) [--repo OWNER/NAME] [--raw]
-agent-blackboard probe
-agent-blackboard session-start [--skip-env NAME] [--setup-hint TEXT] [--docs-path PATH] [--restore-hint TEXT] [--timeout-ms N]  (SessionStart hook; payload on stdin)
-agent-blackboard distill classify <partition.jsonl> --retro-cutoff ISO8601 --session-cutoff ISO8601
-agent-blackboard snapshot partition --snapshot PATH --checksum SHA256 --counts '{"sessions":N,"entries":N,"records":N,"bytes":N}'
-agent-blackboard snapshot cleanup [--snapshot PATH] [--partition-directory PATH --receipt JSON]
-mcp
-  (no args)              Serve journal_append, journal_entries, outbox_status, outbox_flush,
-                         session_ensure, retrospective_check, retrospective_save,
-                         pr_validate, pr_create, pr_update, snapshot_export, snapshot_partition,
-                         snapshot_archive, snapshot_cleanup, and session_archive over stdio.
-                         Needs the optional @modelcontextprotocol/sdk peer (and zod).
-                         Launch it from inside the repository's git worktree.
-
 hook pre-tool-use|post-tool-use --harness claude|codex|cursor|grok --policy <module> [--root <dir>] [--automation-env NAME]...
   Reads the harness hook payload on stdin. <module> default-exports a policy object (or a function
   of the hook context returning one) with a command rule table, post-tool-use checkers, and an

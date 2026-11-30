@@ -20,10 +20,7 @@ import { runVitestReportAttemptCommand } from './commands/vitest-report-attempt.
 import { runPrepareVitestReportsCommand } from './commands/prepare-vitest-reports.mts'
 import { runRetrospectiveTranscriptCommand } from './commands/retrospective-transcript.mts'
 import { runLinkSkill } from './commands/link-skill.mts'
-import { runRetrospectiveFactsCommand } from './commands/retrospective-facts.mts'
-import { runAgentBlackboardCommand } from './commands/agent-blackboard.mts'
 import { runHookCommand } from './commands/hook.mts'
-import { runMcpCommand } from './commands/mcp.mts'
 import { runWorktreeCommand } from './commands/worktree.mts'
 import { runTmuxCommand } from '../tmux/cli.mts'
 import { runHostStoragePreflightCli } from '../host-storage/cli.mts'
@@ -100,12 +97,6 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       return runRetrospectiveTranscriptCommand(parsed.args)
     case 'link-skill':
       return runLinkSkill(parsed)
-    case 'retrospective-facts':
-      return runRetrospectiveFactsCommand(parsed.args)
-    case 'agent-blackboard':
-      return runAgentBlackboardCommand(parsed.args)
-    case 'mcp':
-      return runMcpCommand(parsed.args)
     case 'transient-retry':
       return import('./commands/transient-retry.mts').then((command) =>
         command.runTransientRetryCommand(parsed.args),

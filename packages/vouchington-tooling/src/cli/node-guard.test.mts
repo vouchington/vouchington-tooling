@@ -6,10 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const bin = fileURLToPath(new URL('../../bin', import.meta.url))
-const SHIMS = [
-  { name: 'vouchington.mjs', args: ['mcp'], dist: 'cli/index.mjs', run: 'runMain' },
-  { name: 'vouchington-mcp.mjs', args: [], dist: 'mcp-server/main.mjs', run: 'runMcpMain' },
-]
+const SHIMS = [{ name: 'vouchington.mjs', args: [], dist: 'cli/index.mjs', run: 'runMain' }]
 
 let root: string
 let oldNode: string

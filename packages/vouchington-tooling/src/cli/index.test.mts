@@ -20,7 +20,6 @@ describe('runCli', () => {
     expect(runCli(['node', 'vouchington', '--help'])).toBe(0)
     expect(stdout.mock.calls.at(-1)?.[0]).toBe(USAGE)
     expect(USAGE).not.toContain('journal append')
-    expect(USAGE).toContain('agent-blackboard distill classify <partition.jsonl>')
     expect(runCli(['node', 'vouchington', '--version'])).toBe(0)
     expect(String(stdout.mock.calls.at(-1)?.[0])).toMatch(/^\d+\.\d+\.\d+\n$/)
   })
