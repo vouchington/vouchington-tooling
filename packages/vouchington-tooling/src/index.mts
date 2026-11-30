@@ -444,38 +444,8 @@ export type {
 } from './vitest-diagnostics/index.mts'
 export { createCommandRunner, ghSpawnEnv, runGh, runGit } from './gh-cli/index.mts'
 export type { ExecFileText, RunTextCommand } from './gh-cli/index.mts'
-export { DiffCommandError, processDiffCommand } from './gh-cli/index.mts'
-export type { DiffBlockCallback, DiffCommand } from './gh-cli/index.mts'
-export { GITHUB_BODY_MAX_CHARACTERS, validateGitHubBodyLength } from './gh-cli/index.mts'
-export type { GitHubBodyLengthValidation } from './gh-cli/index.mts'
-export {
-  assertHeadPushed,
-  buildGhPrCreateArgs,
-  createPullRequest,
-  DetachedHeadError,
-  HeadNotPushedError,
-  HeadOutOfDateError,
-  resolveHeadBranch,
-} from './gh-cli/index.mts'
-export type {
-  AssertHeadPushedOptions,
-  BuildGhPrCreateArgsOptions,
-  CreatePullRequestExecutors,
-  CreatePullRequestOptions,
-} from './gh-cli/index.mts'
-export {
-  formatReferenceKey,
-  hasClosingIssueReference,
-  parseClosingIssueReferences,
-  parseNonClosingRefs,
-} from './gh-cli/index.mts'
+export { parseClosingIssueReferences, parseNonClosingRefs } from './gh-cli/index.mts'
 export type { ClosingIssueReference } from './gh-cli/index.mts'
-export {
-  countDiffLineChanges,
-  DEFAULT_LARGE_DIFF_THRESHOLDS,
-  exceedsLargeDiffThreshold,
-} from './pull-request-diff/index.mts'
-export type { DiffLineChanges, LargeDiffThresholds } from './pull-request-diff/index.mts'
 export { tokenizeShellWords, tokenizeShellWordsDetailed } from './shell-parse/index.mts'
 export type { ShellWord } from './shell-parse/index.mts'
 export { evaluateCommandPolicy } from './command-policy/index.mts'

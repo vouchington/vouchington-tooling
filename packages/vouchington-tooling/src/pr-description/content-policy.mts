@@ -1,27 +1,6 @@
-import {
-  markdownLiteralSpans,
-  parseMarkdownSections,
-  validateMarkdownSections,
-  type MarkdownSectionsDocument,
-} from '../markdown/index.mts'
-import { sanitizedLines } from './sanitized-lines.mts'
+import { markdownLiteralSpans, parseMarkdownSections } from '../markdown/index.mts'
 
-export const DEFAULT_REQUIRED_HEADINGS: readonly string[] = ['Summary', 'Impact']
-export const DEFAULT_RELATED_ISSUES_HEADING = /^Related\s+issues$/i
-
-export type PrDescriptionContentPolicy = {
-  requiredHeadings?: readonly string[]
-  relatedIssuesHeading?: RegExp
-  missingRelatedIssuesMessage?: string
-  diagnosticPrefix?: string
-}
-
-function findRelatedIssuesSection(
-  document: MarkdownSectionsDocument,
-  headingPattern: RegExp,
-): { content: string; heading: string; line: number } | undefined {
-  return document.sections.find((section) => headingPattern.test(section.heading))
-}
+const DEFAULT_RELATED_ISSUES_HEADING = /^Related\s+issues$/i
 
 /**
  * Extracts the related-issues section with code and raw HTML spans replaced by `\0` (preserving
@@ -32,7 +11,9 @@ export function extractRelatedIssuesReferenceText(
   relatedIssuesHeading: RegExp = DEFAULT_RELATED_ISSUES_HEADING,
 ): string {
   const section =
-    findRelatedIssuesSection(parseMarkdownSections(body), relatedIssuesHeading)?.content ?? ''
+    parseMarkdownSections(body).sections.find((candidate) =>
+      relatedIssuesHeading.test(candidate.heading),
+    )?.content ?? ''
   const characters = section.split('')
   for (const span of markdownLiteralSpans(section)) {
     const start = span.position.start.offset
@@ -42,39 +23,4 @@ export function extractRelatedIssuesReferenceText(
     }
   }
   return characters.join('')
-}
-
-/** Extracts sanitized lines from the related-issues section (heading line plus body). */
-export function extractRelatedIssuesLines(
-  body: string,
-  relatedIssuesHeading: RegExp = DEFAULT_RELATED_ISSUES_HEADING,
-): string[] {
-  const section = findRelatedIssuesSection(parseMarkdownSections(body), relatedIssuesHeading)
-  if (section === undefined) return []
-  const heading = body.split(/\r?\n/)[section.line - 1]!
-  return sanitizedLines(`${heading}\n${section.content}`)
-}
-
-export function validatePrDescriptionContent(
-  body: string,
-  policy: PrDescriptionContentPolicy = {},
-): {
-  errors: string[]
-  relatedIssuesSection: string | undefined
-} {
-  const requiredHeadings = policy.requiredHeadings ?? DEFAULT_REQUIRED_HEADINGS
-  const relatedIssuesHeading = policy.relatedIssuesHeading ?? DEFAULT_RELATED_ISSUES_HEADING
-  const prefix = policy.diagnosticPrefix ?? 'PR body'
-  const document = parseMarkdownSections(body)
-  const errors = validateMarkdownSections(document, { requiredHeadings }).map(
-    (diagnostic) => `${prefix}: ${diagnostic.message}`,
-  )
-  const section = findRelatedIssuesSection(document, relatedIssuesHeading)?.content
-  if (section === undefined) {
-    errors.push(
-      policy.missingRelatedIssuesMessage ??
-        'PR body must include a "## Related issues" section (e.g. a heading followed by "Closes #123").',
-    )
-  }
-  return { errors, relatedIssuesSection: section }
 }

@@ -639,8 +639,7 @@ import {
   readDiagnosticReportSummaries,
   registerForkExitSentinel,
 } from 'vouchington-tooling/vitest-diagnostics'
-import { GITHUB_BODY_MAX_CHARACTERS, validateGitHubBodyLength } from 'vouchington-tooling'
-import { createPullRequest, processDiffCommand, runGh, runGit } from 'vouchington-tooling/gh-cli'
+import { runGh, runGit } from 'vouchington-tooling/gh-cli'
 import {
   shellScriptViolations,
   workflowYamlViolations,
@@ -670,43 +669,12 @@ callback (for example to persist the harness session id). `pre-tool-use` exits 2
 when the module cannot load; `post-tool-use` is advisory and always exits 0, folding checker warnings
 and the reminder into one `additionalContext`. `--root` defaults to the working directory. `--automation-env NAME` (repeatable) names an extra environment variable that marks the run unattended when it is set and not empty, `0`, or `false`; CI markers and `claude -p` always count. Register `post-tool-use` with an edit-only matcher (for example `Edit|Write|apply_patch`): the command treats every `file_path` it sees as an edit, and it emits the Claude/Codex `hookSpecificOutput` shape for Claude and Codex. Grok ignores stdout for passive events and its hooks contract documents no other channel for PostToolUse text (https://docs.x.ai/build/features/hooks#the-script-contract), so with `--harness grok` (or a Grok environment marker) it prints nothing. `pre-tool-use` also checks commands inside `$(...)` and backtick substitutions within double quotes, one level deep and best effort; single-quoted text and plain quoted arguments stay ignored.
 
-`processDiffCommand` runs a caller-supplied `git diff` or `gh pr diff` executable and argv without
-a shell, emitting complete unified-diff file blocks without accumulating the whole patch. It keeps
-at most one file block (which can itself be large), preserves preambles and line content, and drains
-a bounded stderr tail for typed command failures. Blocks are provisional until the returned promise
-resolves: callers must discard accumulated results if the command later exits nonzero or is signaled.
-
-```ts
-let changedFileCount = 0
-await processDiffCommand({ executable: 'git', args: ['diff', 'origin/main...HEAD'] }, async () => {
-  changedFileCount += 1
-})
-// Use changedFileCount only after processDiffCommand resolves.
-```
-
 `vouchington-tooling/gh-cli` also parses pull request body references.
 `parseClosingIssueReferences` finds GitHub closing keywords (`close`/`closes`/`closed`,
 `fix`/`fixes`/`fixed`, `resolve`/`resolves`/`resolved`) followed by `#N`, `owner/repo#N` or an issue
-URL, deduplicated by key (`#N` or lowercased `owner/repo#N`, see `formatReferenceKey`).
+URL, deduplicated by key (`#N` or lowercased `owner/repo#N`).
 `parseNonClosingRefs` collects `Ref`, `Refs` and `Part of` keys from text the caller has already
 scoped, such as a "Related issues" section.
-
-`vouchington-tooling/pull-request-diff` counts added and deleted lines in unified-diff text
-(`countDiffLineChanges`, excluding `+++`/`---` headers) and compares them with caller-supplied
-`LargeDiffThresholds` through `exceedsLargeDiffThreshold`. `DEFAULT_LARGE_DIFF_THRESHOLDS`
-(5,000 added, 20,000 deleted) is only an example default.
-
-```ts
-import {
-  countDiffLineChanges,
-  exceedsLargeDiffThreshold,
-} from 'vouchington-tooling/pull-request-diff'
-
-exceedsLargeDiffThreshold(countDiffLineChanges(diffText), {
-  addedLines: 5000,
-  deletedLines: 20_000,
-})
-```
 
 `vouchington-tooling/ast-grep-config-parity` checks an ast-grep setup against the rule pack it loads
 at run time. The checker does no I/O; the discovery adapter reads the files.
@@ -803,9 +771,6 @@ with the basenames you give it. The result is sorted by name (code-unit order). 
 it throws, because a wrong `root` must not pass silently; pass `allowEmpty: true` to get `[]`
 instead. `listTrackedFiles(root)` replaces the git runner, for example in tests.
 
-This breaking minor removes `getDiffAgainstBase`; migrate callers to `processDiffCommand` and pass
-the command they need to run.
-
 `checkSccComplexity` keeps its single repository-wide scan when `scopes` is omitted. Consumers
 that need separately ratcheted areas may provide named scopes with positional `includePaths`; SCC
 runs once per scope and reports the scope in each diagnostic. Parse a consumer-owned JSON baseline
@@ -821,10 +786,6 @@ scalars before scanning, so a hazard hidden by YAML's own quote-stripping is sti
 throws on a `run:` value that is a YAML alias or a multiline PLAIN scalar, shapes it cannot yet
 scan safely. Both functions scan already-in-scope source text — deciding which files count as a
 shell script or a workflow/action YAML file is left to the caller.
-
-`validateGitHubBodyLength` measures an issue or pull-request body against GitHub's 65,536 Unicode
-code-point limit without altering it. Its result includes the UTF-8 byte count for diagnostics; that
-byte count is not a validation limit.
 
 `vouchington-tooling/markdown` parses GFM into standard mdast/unist nodes, provides pre-order
 walking and typed searches, normalizes node text, and extracts positioned tables or heading-bounded
@@ -1543,38 +1504,10 @@ GitHub-formatted `::error file=<snapshotPath>::` diagnostics for:
 - Stale or duplicate entries across caller-supplied catalogs (disable with
   `enforceCatalogFreshness: false` for isolated synthetic schema tests).
 
-## Pull-request description validation
+## Plan completion
 
-`vouchington-tooling/pr-description` is a dev-only library for validating pull-request bodies,
-sanitizing Markdown sections, resolving GitHub closing references and closure provenance, auditing
-milestone siblings and removed-surface supersession, and assessing plan completion. Every
-repository-specific template, no-source marker pair, provenance hint, and route-path parser is
-passed in as policy input rather than hardcoded.
-
-- Body and section validation: `validatePrBody`, `validatePrBodyWithIssueReferences`,
-  `validatePrDescriptionContent`, `formatGitHubBodyLengthError`, `DEFAULT_PROVENANCE_RULES`,
-  `DEFAULT_REQUIRED_HEADINGS`, `DEFAULT_RELATED_ISSUES_HEADING`, `sanitizedLines`,
-  `extractRelatedIssuesLines`, `extractRelatedIssuesReferenceText`,
-  `findEscapeCommentClosingKeywordLeaks`.
-- No-source and partial-batch helpers: `hasRelatedIssuesNoSourcePair`,
-  `extractPartialBatchSourceRef`, `validatePartialBatchSourceRef`. A `NoSourceLinePairTemplate`
-  can require a body line from the exact `requiredBodyLines` set, or one that wholly matches a
-  `requiredBodyLinePatterns` RegExp (no `g` or `y` flag); either satisfies the requirement.
-- Closing references, closure provenance, and summaries: `ESCAPE_COMMENT_RE`,
-  `parseGitHubIssueApiResponse`, `validateResolvedIssueReferences`,
-  `createClosingIssueReferenceResolver`, `resolveClosingIssueReference`, `currentRepo`,
-  `formatReferencedIssueSummary`, `formatRelatedIssueHints`, `parsePullRequestIdentity`,
-  `parsePullRequestRefOids`, `createIssueClosureResolver`.
-- Issue audit markers, milestone completion, and plan completion:
-  `DEFAULT_AUDIT_CLASSIFICATIONS`, `isValidAuditClassification`,
-  `parseIssueAuditKeepOpenDecisions`, `formatIssueAuditMarkerHint`,
-  `DEFAULT_MILESTONE_COMPLETION_REMAINDER`, `buildMilestoneListArgs`,
-  `findMilestoneCompletionSiblings`, `groupClosedIssuesByMilestone`, `validateMilestoneSiblings`,
-  `createMilestoneAuditor`, `assessPlanCompletion`.
-- Removed surfaces and supersession auditing: `createDiffSummary`, `reduceDiffBlock`,
-  `parseRemovedExports`, `parseRemovedSurfaces`, `createAppRouterPathParser`,
-  `parseChangedPackageJsonPaths`, `DEFAULT_REMOVAL_STOPLIST`, `buildRemovalVocabulary`,
-  `findRemovedScripts`, `createLocalPackageJsonReader`, `createGhPackageJsonReader`,
-  `readPullRequestPatch`, `buildSupersessionSearchArgs`, `findSupersessionHits`,
-  `parseAuditDecisions`, `validateAuditHits`, `createSupersessionAuditor`,
-  `runAdvisorySupersessionSearch`.
+`vouchington-tooling/pr-description` is a dev-only library. `assessPlanCompletion` evaluates the
+current pull-request bodies that reference an open plan issue and returns `none`,
+`stranded-sibling` or `unopened-work`. A result other than `none` needs at least one merged sibling,
+so a newly opened plan does not look like stranded completion work. Closing and non-closing
+references are read only from the "Related issues" section, ignoring code spans and HTML.

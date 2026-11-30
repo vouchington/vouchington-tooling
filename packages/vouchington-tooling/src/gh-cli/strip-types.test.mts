@@ -12,7 +12,7 @@ describe('gh-cli barrel under strip-only Node', () => {
       [
         '--input-type=module',
         '--eval',
-        `const m = await import(${JSON.stringify(barrel)}); console.log(typeof m.DiffCommandError)`,
+        `const m = await import(${JSON.stringify(barrel)}); console.log(typeof m.runGh)`,
       ],
       { encoding: 'utf8' },
     )
