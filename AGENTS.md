@@ -39,8 +39,8 @@ Use `pr-shepherd` (not `gh pr checks`) to iterate pull requests.
 
 ## Agent journaling
 
-Journaling and coordination come from `agent-blackboard` and the agent-journaling skills. This
-repository has no MCP server, plugin, or journal tools of its own.
+Journal and coordinate through `agent-blackboard` and the agent-journaling skills. Follow the
+journaling policy those skills define; this repository adds none of its own.
 
 ## Extracted modules
 

@@ -9,11 +9,10 @@ Public tooling extracted from the Vouchington product monorepo. Two npm packages
 
 Both packages are published to npm. Releases go through the `Release` workflow (`workflow_dispatch`) using npm trusted publishing (OIDC). Do not publish from a laptop.
 
-## Agent workflow
+## Agent journaling
 
-This repository no longer publishes the `vouchington-workflow` agent plugin, its marketplace entries,
-or the `vouchington mcp` journaling server. Journaling and coordination live in
-[`agent-blackboard`](https://www.npmjs.com/package/agent-blackboard) and the agent-journaling skills.
+Agents journal and coordinate through [`agent-blackboard`](https://www.npmjs.com/package/agent-blackboard)
+and the agent-journaling skills. This repository publishes only the two npm packages above.
 
 ## GitHub Actions
 
