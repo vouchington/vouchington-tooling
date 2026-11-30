@@ -33,7 +33,20 @@ pnpm run test:coverage
 - `vouchington-tooling` — CLI (`vouchington`) and subpath libraries
 - `eslint-plugin-vouchington` — non-generic Vouchington lint rules
 
-Generic ESLint/Oxlint rules belong in `jonathanong/no-mistakes`, not this repo. This workspace is too small for `no-mistakes` test planning; keep generic rules upstream.
+## Scope
+
+This repo is a grab bag of Vouchington dev and CI tooling, and it is allowed to be messy: CLI
+commands, CI scripts, composite actions, reusable workflows, lint rules, policy checks and
+one-consumer test helpers that `vouchington*` repos run while developing, testing or shipping.
+Modules with a stable library API that several repositories import, test helpers included, belong in
+`vouchington-platform`. Anything
+generic enough to work outside Vouchington belongs upstream in a `jongleberry/*` or `jonathanong/*`
+repo, such as generic ESLint/Oxlint rules in `jongleberry/no-mistakes`. This workspace is too small
+for `no-mistakes` test planning; keep generic rules upstream.
+
+Delete a subpath export, CLI command, script or action once no `vouchington*` repo uses it.
+
+## Pull requests
 
 Use `pr-shepherd` (not `gh pr checks`) to iterate pull requests.
 
