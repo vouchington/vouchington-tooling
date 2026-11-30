@@ -9,28 +9,6 @@ export type {
 } from './skill-discovery/index.mts'
 
 export {
-  HARNESS_IDS,
-  inspectHarnessEnvironment,
-  selectHarnessSession,
-} from './agent-harness-identity/index.mts'
-export type { HarnessEnvironment, HarnessSessionIdentity } from './agent-harness-identity/index.mts'
-
-export {
-  codexChildren,
-  codexIdentity,
-  computeTranscriptFacts,
-  formatTranscriptFacts,
-  formatUnavailable,
-  resolveTranscriptFile,
-  runRetrospectiveTranscript,
-} from './retrospective-transcript/index.mts'
-export type {
-  ResolveOptions,
-  TokenTotals,
-  TranscriptFacts,
-} from './retrospective-transcript/index.mts'
-
-export {
   EphemeralListenerAttemptsExhaustedError,
   isRunnerReservedPort,
   listenOnRunnerUnreservedEphemeralPort,

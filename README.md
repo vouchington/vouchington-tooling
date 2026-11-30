@@ -202,7 +202,6 @@ vouchington install-github-release --repo lycheeverse/lychee --version 0.24.2 --
 vouchington run-with-timeout 120 10 docker push example
 vouchington lint-links --offline
 vouchington wait-for-apt-locks
-vouchington retrospective-transcript --jsonl /path/to/transcript.jsonl
 vouchington install-playwright-chromium-arm64
 vouchington ghcr-package-retention example%2Fapi
 vouchington harness-admission-lane 4
@@ -322,7 +321,6 @@ import { validateNugetUpdate } from 'vouchington-tooling/nuget-central-version'
 import { normalizeSwiftSource } from 'vouchington-tooling/swift-semantic-equal'
 import { isSwiftCodeOffset } from 'vouchington-tooling/swift-source-offset'
 import { validateResolvedPinDelta } from 'vouchington-tooling/swift-resolved-pin-delta'
-import { runRetrospectiveTranscript } from 'vouchington-tooling/retrospective-transcript'
 import { createPullRequest, processDiffCommand, runGh, runGit } from 'vouchington-tooling/gh-cli'
 ```
 

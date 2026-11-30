@@ -64,7 +64,6 @@ vouchington install-github-release --repo lycheeverse/lychee --version 0.24.2 --
 vouchington run-with-timeout 120 10 docker push example
 vouchington lint-links --offline
 vouchington wait-for-apt-locks
-vouchington retrospective-transcript --jsonl /path/to/transcript.jsonl
 vouchington install-playwright-chromium-arm64
 vouchington ghcr-package-retention example%2Fapi
 vouchington harness-admission-lane 4
@@ -177,18 +176,6 @@ consumer `sgconfig.yml` `ruleDirs` at `rules` and keep product-specific YAML loc
 pass `--root`, `--workflow-directory`, or `--action-directory` for consumer-owned layouts.
 It also rejects any workflow triggered by `pull_request_target`; trigger on `pull_request` instead.
 
-`retrospective-transcript` discovers Codex and Claude transcripts by default. It also reads a
-Claude-compatible transcript when `CURSOR_SESSION_ID` is set, and Grok's `updates.jsonl` session
-layout when `GROK_SESSION_ID` is set. Use `--grok-sessions-dir` to point discovery at a nondefault
-Grok session root. Without `--session-id`, it reads those session identities from the host
-environment. `resolveTranscriptFile` is the canonical resolver: it lowercases and UUID-validates
-session ids, honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `GROK_HOME`, and errors when more than one
-transcript matches. `--since` and `--until` (ISO 8601; `since` exclusive, `until` inclusive) count
-only events whose record timestamp is inside the window and report how many were excluded; the
-Codex token totals continue from the last excluded cumulative counter. The subpath also exports `normalizeCommandPrefix`, `splitCommandSegments`,
-`isPackageRunner`, `asRecord`, `asArray` and `openTranscriptLines(path, { maxRecordBytes })`, which
-streams lines (2 MiB per record by default) and throws from the iterable on an oversized record.
-
 Host-lock environment:
 
 | Variable                                | Default               | Meaning                                     |
@@ -258,54 +245,6 @@ at most `limits.totalBytes` in all. A log that cannot be read is reported throug
 `failedJobLogFetchFailures` with empty text. Only job names and the decision are printed. The same
 pieces are exported from `vouchington-tooling/transient-retry` (`rerunKnownTransient`,
 `buildWorkflowRunContext`, `createGhApi`).
-
-## Auditing sandbox escalations
-
-`vouchington sandbox-command-audit --rules <module> [--settings-path <file>] [--repo-root <dir>]...
-[--worktree-glob <glob>]... [--projects-dir <dir>] [--codex-sessions-dir <dir>] [--session-id <id>]
-[--limit N] [--since DAYS] [--json] [--raw]` scans agent transcripts for Bash calls that left the
-sandbox (`dangerouslyDisableSandbox`), were denied, or failed on a permission signature, and groups
-them by command prefix. Transcript roots default to `CLAUDE_CONFIG_DIR/projects` and
-`CODEX_HOME/sessions` (else `~/.claude` and `~/.codex`). Discovery is scoped to the repository so
-other projects' commands are not reported as this repository's gaps: the roots are the current
-checkout plus every worktree `git worktree list` knows, or the `--repo-root` values, plus the
-matches of each `--worktree-glob` (a glob relative to each root, for worktree layouts git no longer
-lists). A transcript is attributed by its first recorded `cwd`; files whose cwd is unknown or
-outside the roots are counted on the `Scope:` line, never dropped silently. `--limit` caps files per
-source after scoping and `--since` is a day window. The default report holds only prefixes and
-counts; `--raw` adds full command and failure text for local inspection and `--json` serializes
-either view.
-
-The package ships no classification. The module named by `--rules` default-exports (or exports as
-`rules`) an object, or a function returning one:
-
-```js
-export default {
-  // Required. Turns the settings location into the repository's coverage answer, or { error }.
-  loadPolicy: ({ settingsPath, cwd }) => ({
-    // list is 'allow' | 'deny' | 'excluded'. 'allow' and 'excluded' receive a normalized
-    // command prefix; 'deny' receives each raw command.
-    covers: (list, commandOrPrefix) =>
-      myPolicy[list].some((rule) => matches(rule, commandOrPrefix)),
-  }),
-  // Optional. Claims a failed Bash result for a bucket of your own (any string); it runs after the
-  // E2BIG check and before the generic permission signatures, and its kinds are reported
-  // separately from bypass candidates. It also runs on Codex CommandExecution output, and Codex
-  // transcripts are only read when this rule is set.
-  classifyFailure: (command, text, source) =>
-    /read-only file system/.test(text) ? 'write-path' : undefined,
-  // Optional. Overrides any scan cap (see AuditLimits); each must be a non-negative integer.
-  limits: { maxRetainedRecords: 1000 },
-  worktreeGlobs: ['../checkouts/*'],
-}
-```
-
-Built-in failure kinds are `genuine` (permission denied, `EACCES`, `EPERM`, sandbox start failures,
-and a timeout against a loopback address) and `e2big`. A missing or unreadable policy, or an
-unresolvable repository, prints a `Status: unavailable` report so a retrospective can still embed
-the output. The pieces are exported from `vouchington-tooling/sandbox-command-audit`
-(`scanTranscripts`, `discoverTranscriptFiles`, `resolveRepoRoots`, `classifyAudit`, `formatReport`,
-`runAudit`). Codex escalations are not scanned: Codex agents journal those separately.
 
 ## Counting lines of code
 
@@ -586,10 +525,6 @@ import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-
 import { splitSqlStatements, stripSqlComments } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
-  inspectHarnessEnvironment,
-  selectHarnessSession,
-} from 'vouchington-tooling/agent-harness-identity'
-import {
   readVitestReportAttempts,
   writeVitestBlobManifest,
 } from 'vouchington-tooling/vitest-blob-manifest'
@@ -641,7 +576,6 @@ import {
   writeGeneratedFiles,
 } from 'vouchington-tooling/api-fixtures'
 import { decide, deriveRetryAttempt } from 'vouchington-tooling/transient-retry'
-import { scanTranscripts, classifyAudit } from 'vouchington-tooling/sandbox-command-audit'
 import { runStorybookBrowserTests } from 'vouchington-tooling/storybook-browser-runner'
 import { parseCsvRows, streamCsvRows } from 'vouchington-tooling/csv'
 import {
@@ -705,7 +639,6 @@ import {
   readDiagnosticReportSummaries,
   registerForkExitSentinel,
 } from 'vouchington-tooling/vitest-diagnostics'
-import { runRetrospectiveTranscript } from 'vouchington-tooling/retrospective-transcript'
 import { GITHUB_BODY_MAX_CHARACTERS, validateGitHubBodyLength } from 'vouchington-tooling'
 import { createPullRequest, processDiffCommand, runGh, runGit } from 'vouchington-tooling/gh-cli'
 import {
@@ -953,10 +886,6 @@ also needed.
 
 Machine-wide agent configuration now belongs to [vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).
 Use its `configure-agents.sh` and `diagnose-agents.sh`; project hooks and MCP configuration remain in their checkouts.
-
-`agent-harness-identity` inspects the four harness environment signals without choosing a winner.
-Callers supply their own precedence to `selectHarnessSession`, keeping product-specific identity
-policy out of this package.
 
 `checkWorkspaceGatesPolicy` rejects tracked test assertions that hard-code the exact version of a
 dependency declared by a non-fixture package manifest. Assert dependency membership or placement,

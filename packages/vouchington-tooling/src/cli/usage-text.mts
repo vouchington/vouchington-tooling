@@ -45,14 +45,12 @@ Commands:
   runner-policy                 Check workflow runner labels and jobs against a config
   dead-code                     Gate unused code against a committed jscpd baseline
   swift-semantic-equal          Compare Swift sources ignoring comments and whitespace
-  retrospective-transcript      Format facts from Claude-compatible, Codex, or Grok transcripts
-  link-skill                    Link one packaged skill into an explicit consumer directory
+  link-skill                    Link one repository-local skill into an explicit consumer directory
   hook                          Run a repository policy module as a pre/post tool-use hook
   worktree                      Reclaim finished git worktrees (dry run unless --yes)
   tmux                          Run configured dev windows in tmux; name panes; agent reminders
   story-coverage                Check component exports are imported by stories
   transient-retry               Rerun a failed GitHub Actions run when an injected rule matches
-  sandbox-command-audit         Audit agent transcripts for sandbox escalations and denials
   cloc                          Count tracked lines of code by category and service with scc
 ${POLICY_COMMANDS}  storybook-browser-runner      Run the Storybook Vitest browser project with cache, retry and watchdog
 
@@ -125,8 +123,7 @@ verify-workflow-secrets [--repo OWNER/NAME] [--confirm NAME,...] [--inventory MO
 runner-policy [--config FILE] [--root DIR]
 dead-code --baseline PATH [--seed|--update] [--config PATH] [--binary PATH] [--repo-root PATH] [--entry GLOB]... [--snapshot-ignore GLOB]... [--exclude GLOB]...
 swift-semantic-equal <base> <head> <file.swift>
-retrospective-transcript [--session-id ID] [--jsonl PATH] [--projects-dir PATH] [--codex-sessions-dir PATH] [--grok-sessions-dir PATH] [--since ISO] [--until ISO]
-link-skill <name> --source-root <skills-dir> --target-root <consumer-skills-dir>  Link a packaged or repository-local skill
+link-skill <name> --source-root <skills-dir> --target-root <consumer-skills-dir>  Link a repository-local skill
 hook pre-tool-use|post-tool-use --harness claude|codex|cursor|grok --policy <module> [--root <dir>] [--automation-env NAME]...
   Reads the harness hook payload on stdin. <module> default-exports a policy object (or a function
   of the hook context returning one) with a command rule table, post-tool-use checkers, and an
@@ -143,14 +140,6 @@ worktree reclaim [--yes] [--json] [--max-worktrees N] [--timeout-ms N] [--pr-lim
 transient-retry --rules <module> [--repo owner/name] [--token-env NAME] [--dry-run] <run-id>
   Loads a module exporting "rules" (and optionally "limits"), evaluates them against the failed run,
   and reruns only on a match. Exits 0 on rerun, 2 when none is warranted, 1 on error.
-
-sandbox-command-audit --rules <module> [--settings-path <file>] [--repo-root <dir>]... [--worktree-glob <glob>]... [--projects-dir <dir>] [--codex-sessions-dir <dir>] [--session-id <id>] [--limit N] [--since DAYS] [--json] [--raw]
-  Scans Claude and Codex transcripts scoped to this repository (git roots plus any --worktree-glob
-  layouts) and reports Bash escalations, denials and permission failures by command prefix.
-  <module> exports an object (default or "rules") with loadPolicy({ settingsPath, cwd }), which
-  returns { covers(list, commandOrPrefix) } for the allow/deny/excluded lists or { error }, and
-  optionally classifyFailure(command, text, source), limits and worktreeGlobs. Transcript roots
-  default to CLAUDE_CONFIG_DIR/projects and CODEX_HOME/sessions. --raw prints full command text.
 
 cloc --config <file> [--scc-bin <path>] [--json]
   Counts git-tracked lines with scc (SCC_BIN or --scc-bin, else "scc"), classified into

@@ -38,12 +38,10 @@ export type ParsedCli =
   | { kind: 'dead-code'; args: string[] }
   | { kind: 'swift-semantic-equal'; args: string[] }
   | { kind: 'http-origin'; field: string; value: string }
-  | { kind: 'retrospective-transcript'; args: string[] }
   | { kind: 'link-skill'; name: string; sourceRoot: string; targetRoot: string }
   | { kind: 'hook'; args: string[] }
   | { kind: 'worktree'; args: string[] }
   | { kind: 'transient-retry'; args: string[] }
-  | { kind: 'sandbox-command-audit'; args: string[] }
   | { kind: 'cloc'; args: string[] }
   | { kind: 'coverage-scope-check'; args: string[] }
   | { kind: 'trivy-policy'; args: string[] }

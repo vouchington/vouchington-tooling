@@ -15,9 +15,6 @@ vi.mock('./commands/prepare-vitest-reports.mts', () => ({
 vi.mock('./commands/hook.mts', () => ({
   runHookCommand: vi.fn(async () => 0),
 }))
-vi.mock('./commands/sandbox-command-audit.mts', () => ({
-  runSandboxCommandAuditCommand: vi.fn(async () => 0),
-}))
 vi.mock('./commands/cloc.mts', () => ({
   runClocCommand: vi.fn(async () => 0),
 }))
@@ -47,7 +44,6 @@ import { runVitestBlobManifestCommand } from './commands/vitest-blob-manifest.mt
 import { runVitestReportAttemptCommand } from './commands/vitest-report-attempt.mts'
 import { runPrepareVitestReportsCommand } from './commands/prepare-vitest-reports.mts'
 import { runHookCommand } from './commands/hook.mts'
-import { runSandboxCommandAuditCommand } from './commands/sandbox-command-audit.mts'
 import { runClocCommand } from './commands/cloc.mts'
 import { runCoverageScopeCheckCommand } from './commands/coverage-scope-check.mts'
 import { runTrivyPolicyCommand } from './commands/trivy-policy.mts'
@@ -87,13 +83,6 @@ describe('runCli extract command dispatch', () => {
   it('forwards the hook subcommand and its arguments', async () => {
     await expect(runCli(['node', 'vouchington', 'hook', 'post-tool-use'])).resolves.toBe(0)
     expect(runHookCommand).toHaveBeenCalledWith(['post-tool-use'])
-  })
-
-  it('forwards the sandbox-command-audit subcommand and its arguments', async () => {
-    await expect(
-      runCli(['node', 'vouchington', 'sandbox-command-audit', '--rules', 'r.mjs']),
-    ).resolves.toBe(0)
-    expect(runSandboxCommandAuditCommand).toHaveBeenCalledWith(['--rules', 'r.mjs'])
   })
 
   it('forwards the cloc subcommand and its arguments', async () => {

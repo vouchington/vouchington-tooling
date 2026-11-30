@@ -38,11 +38,6 @@
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
-    "./agent-harness-identity": {
-      "types": "./dist/agent-harness-identity/index.d.mts",
-      "import": "./dist/agent-harness-identity/index.mjs",
-      "default": "./dist/agent-harness-identity/index.mjs"
-    },
     "./skill-discovery": {
       "types": "./dist/skill-discovery/index.d.mts",
       "import": "./dist/skill-discovery/index.mjs",
@@ -67,11 +62,6 @@
       "types": "./dist/shell-parse/index.d.mts",
       "import": "./dist/shell-parse/index.mjs",
       "default": "./dist/shell-parse/index.mjs"
-    },
-    "./retrospective-transcript": {
-      "types": "./dist/retrospective-transcript/index.d.mts",
-      "import": "./dist/retrospective-transcript/index.mjs",
-      "default": "./dist/retrospective-transcript/index.mjs"
     },
     "./sql-ast": {
       "types": "./dist/sql-ast/index.d.mts",
@@ -338,11 +328,6 @@
       "import": "./dist/storybook-browser-runner/index.mjs",
       "default": "./dist/storybook-browser-runner/index.mjs"
     },
-    "./sandbox-command-audit": {
-      "types": "./dist/sandbox-command-audit/index.d.mts",
-      "import": "./dist/sandbox-command-audit/index.mjs",
-      "default": "./dist/sandbox-command-audit/index.mjs"
-    },
     "./tmux": {
       "types": "./dist/tmux/index.d.mts",
       "import": "./dist/tmux/index.mjs",
@@ -522,7 +507,6 @@
     "@types/mdast": "4.0.4",
     "@types/unist": "3.0.3",
     "@typescript-eslint/parser": "^8.73.0",
-    "agent-blackboard": "^0.9.1",
     "coverage-check": "0.18.1",
     "csv-parse": "7.0.3",
     "csv-stringify": "6.9.0",
