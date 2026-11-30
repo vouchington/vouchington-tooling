@@ -296,40 +296,6 @@ describe('parseCli', () => {
     })
   })
 
-  it('forwards retrospective transcript options', () => {
-    expect(
-      parseCli(['node', 'vouchington', 'retrospective-transcript', '--session-id', 'session']),
-    ).toEqual({ kind: 'retrospective-transcript', args: ['--session-id', 'session'] })
-  })
-
-  it('forwards retrospective facts and agent-blackboard arguments', () => {
-    expect(
-      parseCli(['node', 'vouchington', 'retrospective-facts', '--pr', '42', '--no-pr']),
-    ).toEqual({ kind: 'retrospective-facts', args: ['--pr', '42', '--no-pr'] })
-    expect(
-      parseCli([
-        'node',
-        'vouchington',
-        'agent-blackboard',
-        'journal',
-        'entries',
-        '--session-id',
-        'x',
-      ]),
-    ).toEqual({
-      kind: 'agent-blackboard',
-      args: ['journal', 'entries', '--session-id', 'x'],
-    })
-  })
-
-  it('forwards the mcp subcommand without interpreting its arguments', () => {
-    expect(parseCli(['node', 'vouchington', 'mcp'])).toEqual({ kind: 'mcp', args: [] })
-    expect(parseCli(['node', 'vouchington', 'mcp', '--file', 'x'])).toEqual({
-      kind: 'mcp',
-      args: ['--file', 'x'],
-    })
-  })
-
   it('parses gha-artifacts-cleanup subcommands', () => {
     expect(
       parseCli([

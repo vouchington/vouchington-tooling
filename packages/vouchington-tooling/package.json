@@ -14,15 +14,13 @@
     "directory": "packages/vouchington-tooling"
   },
   "bin": {
-    "vouchington": "bin/vouchington.mjs",
-    "vouchington-mcp": "bin/vouchington-mcp.mjs"
+    "vouchington": "bin/vouchington.mjs"
   },
   "files": [
     "ast-grep",
     "bin",
     "dist",
     "docs",
-    "skills",
     "scripts",
     "README.md"
   ],
@@ -39,11 +37,6 @@
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
-    },
-    "./agent-harness-identity": {
-      "types": "./dist/agent-harness-identity/index.d.mts",
-      "import": "./dist/agent-harness-identity/index.mjs",
-      "default": "./dist/agent-harness-identity/index.mjs"
     },
     "./skill-discovery": {
       "types": "./dist/skill-discovery/index.d.mts",
@@ -70,22 +63,6 @@
       "import": "./dist/shell-parse/index.mjs",
       "default": "./dist/shell-parse/index.mjs"
     },
-    "./retrospective-transcript": {
-      "types": "./dist/retrospective-transcript/index.d.mts",
-      "import": "./dist/retrospective-transcript/index.mjs",
-      "default": "./dist/retrospective-transcript/index.mjs"
-    },
-    "./retrospective-facts": {
-      "types": "./dist/retrospective-facts/index.d.mts",
-      "import": "./dist/retrospective-facts/index.mjs",
-      "default": "./dist/retrospective-facts/index.mjs"
-    },
-    "./agent-blackboard": {
-      "types": "./dist/agent-blackboard/index.d.mts",
-      "import": "./dist/agent-blackboard/index.mjs",
-      "default": "./dist/agent-blackboard/index.mjs"
-    },
-    "./mcp-server/bin": "./bin/vouchington-mcp.mjs",
     "./sql-ast": {
       "types": "./dist/sql-ast/index.d.mts",
       "import": "./dist/sql-ast/index.mjs",
@@ -155,11 +132,6 @@
       "types": "./dist/shared-context/index.d.mts",
       "import": "./dist/shared-context/index.mjs",
       "default": "./dist/shared-context/index.mjs"
-    },
-    "./retrospective-distill": {
-      "types": "./dist/retrospective-distill/index.d.mts",
-      "import": "./dist/retrospective-distill/index.mjs",
-      "default": "./dist/retrospective-distill/index.mjs"
     },
     "./source-module-graph": {
       "types": "./dist/source-module-graph/index.d.mts",
@@ -356,11 +328,6 @@
       "import": "./dist/storybook-browser-runner/index.mjs",
       "default": "./dist/storybook-browser-runner/index.mjs"
     },
-    "./sandbox-command-audit": {
-      "types": "./dist/sandbox-command-audit/index.d.mts",
-      "import": "./dist/sandbox-command-audit/index.mjs",
-      "default": "./dist/sandbox-command-audit/index.mjs"
-    },
     "./tmux": {
       "types": "./dist/tmux/index.d.mts",
       "import": "./dist/tmux/index.mjs",
@@ -540,7 +507,6 @@
     "@types/mdast": "4.0.4",
     "@types/unist": "3.0.3",
     "@typescript-eslint/parser": "^8.73.0",
-    "agent-blackboard": "^0.9.1",
     "coverage-check": "0.18.1",
     "csv-parse": "7.0.3",
     "csv-stringify": "6.9.0",
@@ -554,7 +520,6 @@
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",
-    "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/test": "1.65.1",
     "@types/pg": "8.23.1",
     "@types/picomatch": "^4.0.3",
@@ -573,7 +538,6 @@
     "typescript5": "npm:typescript@5.9.3"
   },
   "peerDependencies": {
-    "@modelcontextprotocol/sdk": "^1.31.0",
     "@playwright/test": ">=1.64.1",
     "@vouchington/postgres": ">=0.1.0",
     "@vouchington/worker-runtime": ">=0.2.1",
@@ -585,9 +549,6 @@
     "vitest": ">=5"
   },
   "peerDependenciesMeta": {
-    "@modelcontextprotocol/sdk": {
-      "optional": true
-    },
     "@playwright/test": {
       "optional": true
     },

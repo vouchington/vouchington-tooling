@@ -1,8 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip/schema.json",
   // pr-shepherd: agent CLI, not imported from source.
-  // agent-blackboard: resolved from the repository root by this repository's `vouchington mcp`.
-  "ignoreDependencies": ["agent-blackboard", "pr-shepherd"],
+  "ignoreDependencies": ["pr-shepherd"],
   // mise installs the pinned scc binary. It is not an npm package.
   // playwright is installed into the caller workspace by setup-playwright, not a repo dependency.
   "ignoreBinaries": ["mise", "pgrep", "playwright"],
@@ -12,7 +11,6 @@
       "ignoreDependencies": ["vitest"],
       "entry": [
         "src/index.mts!",
-        "src/agent-blackboard/index.mts!",
         "src/cli/index.mts!",
         "src/sql-ast/index.mts!",
         "src/sql-scanner/index.mts!",
@@ -64,7 +62,6 @@
         "src/workflow-secrets-drift/index.mts!",
         "src/runner-policy/index.mts!",
         "src/tmux/index.mts!",
-        "src/sandbox-command-audit/index.mts!",
         "src/cloc/index.mts!",
         "src/markdown-article-links/index.mts!",
         "src/markdown-canonical-children/index.mts!",
@@ -92,7 +89,6 @@
         "src/basic-auth-doc-sync/index.mts!",
         "src/basic-auth-doc-sync/runbook.mts!",
         "src/post-publication-inventory/index.mts!",
-        "src/retrospective-distill/index.mts!",
         "src/story-coverage/index.mts!",
         "src/transient-retry/index.mts!",
         "src/relational-storage/index.mts!",

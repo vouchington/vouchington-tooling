@@ -9,60 +9,6 @@ export type {
 } from './skill-discovery/index.mts'
 
 export {
-  HARNESS_IDS,
-  inspectHarnessEnvironment,
-  selectHarnessSession,
-} from './agent-harness-identity/index.mts'
-export type { HarnessEnvironment, HarnessSessionIdentity } from './agent-harness-identity/index.mts'
-
-export {
-  codexChildren,
-  codexIdentity,
-  computeTranscriptFacts,
-  formatTranscriptFacts,
-  formatUnavailable,
-  resolveTranscriptFile,
-  runRetrospectiveTranscript,
-} from './retrospective-transcript/index.mts'
-export type {
-  ResolveOptions,
-  TokenTotals,
-  TranscriptFacts,
-} from './retrospective-transcript/index.mts'
-
-export { runRetrospectiveFacts } from './retrospective-facts/index.mts'
-export type {
-  CommandExecutor,
-  CommandResult,
-  RetrospectiveFactsOptions,
-} from './retrospective-facts/index.mts'
-
-export {
-  appendJournal,
-  assertSessionId,
-  cleanupSnapshotPartitions,
-  partitionSnapshot,
-  probeBlackboard,
-  readJournal,
-  resolveBlackboardConnection,
-} from './agent-blackboard/index.mts'
-export type {
-  BlackboardConnection,
-  SnapshotChecksum,
-  SnapshotCleanupReceipt,
-  SnapshotCleanupOptions,
-  SnapshotCounts,
-  SnapshotManifest,
-  SnapshotPartition,
-  SnapshotPartitionOptions,
-  SnapshotPartitionResult,
-  SnapshotSelection,
-} from './agent-blackboard/index.mts'
-
-export { isConformingCiFailureBlock } from './audit-journal/ci-failures.mts'
-export type { JournalEntry, JournalLoader, JournalLoadResult } from './audit-journal/types.mts'
-
-export {
   EphemeralListenerAttemptsExhaustedError,
   isRunnerReservedPort,
   listenOnRunnerUnreservedEphemeralPort,

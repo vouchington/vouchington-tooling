@@ -18,12 +18,8 @@ import { runRunnerPolicyCli } from '../runner-policy/cli.mts'
 import { runVitestBlobManifestCommand } from './commands/vitest-blob-manifest.mts'
 import { runVitestReportAttemptCommand } from './commands/vitest-report-attempt.mts'
 import { runPrepareVitestReportsCommand } from './commands/prepare-vitest-reports.mts'
-import { runRetrospectiveTranscriptCommand } from './commands/retrospective-transcript.mts'
 import { runLinkSkill } from './commands/link-skill.mts'
-import { runRetrospectiveFactsCommand } from './commands/retrospective-facts.mts'
-import { runAgentBlackboardCommand } from './commands/agent-blackboard.mts'
 import { runHookCommand } from './commands/hook.mts'
-import { runMcpCommand } from './commands/mcp.mts'
 import { runWorktreeCommand } from './commands/worktree.mts'
 import { runTmuxCommand } from '../tmux/cli.mts'
 import { runHostStoragePreflightCli } from '../host-storage/cli.mts'
@@ -96,23 +92,11 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       return runAgentIssueLabels(parsed)
     case 'story-coverage':
       return runStoryCoverageLazy(parsed)
-    case 'retrospective-transcript':
-      return runRetrospectiveTranscriptCommand(parsed.args)
     case 'link-skill':
       return runLinkSkill(parsed)
-    case 'retrospective-facts':
-      return runRetrospectiveFactsCommand(parsed.args)
-    case 'agent-blackboard':
-      return runAgentBlackboardCommand(parsed.args)
-    case 'mcp':
-      return runMcpCommand(parsed.args)
     case 'transient-retry':
       return import('./commands/transient-retry.mts').then((command) =>
         command.runTransientRetryCommand(parsed.args),
-      )
-    case 'sandbox-command-audit':
-      return import('./commands/sandbox-command-audit.mts').then((command) =>
-        command.runSandboxCommandAuditCommand(parsed.args),
       )
     case 'cloc':
       return import('./commands/cloc.mts').then((command) => command.runClocCommand(parsed.args))

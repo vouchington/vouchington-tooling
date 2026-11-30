@@ -22,14 +22,7 @@ npm install @libpg-query/parser
 npm install @typescript/typescript6
 # optional, only if you use the Vitest reporter export
 npm install vitest
-# optional, only for vouchington-tooling/agent-blackboard and agent-blackboard CLI commands
-npm install agent-blackboard@^0.6.0
-# optional, only for `vouchington mcp` (zod is a peer of the SDK)
-npm install @modelcontextprotocol/sdk zod
 ```
-
-[`vouchington mcp`](docs/mcp-server.md) serves the agent-blackboard journal tools to an agent over
-stdio, with Claude, Codex, and Cursor registration examples.
 
 ## CLI
 
@@ -71,13 +64,6 @@ vouchington install-github-release --repo lycheeverse/lychee --version 0.24.2 --
 vouchington run-with-timeout 120 10 docker push example
 vouchington lint-links --offline
 vouchington wait-for-apt-locks
-vouchington retrospective-transcript --jsonl /path/to/transcript.jsonl
-vouchington retrospective-facts --pr 49 --repo vouchington/vouchington-infra --raw
-vouchington agent-blackboard probe
-vouchington agent-blackboard distill classify <partition.jsonl> --retro-cutoff <iso> --session-cutoff <iso>
-vouchington agent-blackboard snapshot partition --snapshot <snapshot.jsonl> --checksum <sha256> --counts <counts.json>
-vouchington agent-blackboard snapshot cleanup --snapshot <snapshot.jsonl> --partition-directory <partitions-dir> --receipt <receipt-json>
-vouchington mcp
 vouchington install-playwright-chromium-arm64
 vouchington ghcr-package-retention example%2Fapi
 vouchington harness-admission-lane 4
@@ -190,45 +176,6 @@ consumer `sgconfig.yml` `ruleDirs` at `rules` and keep product-specific YAML loc
 pass `--root`, `--workflow-directory`, or `--action-directory` for consumer-owned layouts.
 It also rejects any workflow triggered by `pull_request_target`; trigger on `pull_request` instead.
 
-`retrospective-transcript` discovers Codex and Claude transcripts by default. It also reads a
-Claude-compatible transcript when `CURSOR_SESSION_ID` is set, and Grok's `updates.jsonl` session
-layout when `GROK_SESSION_ID` is set. Use `--grok-sessions-dir` to point discovery at a nondefault
-Grok session root. Without `--session-id`, it reads those session identities from the host
-environment. `resolveTranscriptFile` is the canonical resolver: it lowercases and UUID-validates
-session ids, honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `GROK_HOME`, and errors when more than one
-transcript matches. `--since` and `--until` (ISO 8601; `since` exclusive, `until` inclusive) count
-only events whose record timestamp is inside the window and report how many were excluded; the
-Codex token totals continue from the last excluded cumulative counter. The subpath also exports `normalizeCommandPrefix`, `splitCommandSegments`,
-`isPackageRunner`, `asRecord`, `asArray` and `openTranscriptLines(path, { maxRecordBytes })`, which
-streams lines (2 MiB per record by default) and throws from the iterable on an oversized record.
-
-`retrospective-facts` keeps local Git evidence separate from GitHub PR data. `Commits ahead of
-origin/main` is populated only from a local ancestry range; GitHub responses instead populate
-`PR commits`. API-derived file and directory counts are labelled `GitHub API`. When a named local
-branch is absent, the command refreshes `origin/<branch>` before using it and refuses a stale
-remote ref when that refresh fails.
-For an explicit `--repo`, it performs no local Git checks: `Merged to main` is `yes` only when
-GitHub reports a merged PR whose `baseRefName` is `main`; a merged PR into another base is reported
-as not merged to main, and a missing base is unavailable.
-
-Agent Blackboard support is optional: only the `agent-blackboard` subpath and its CLI commands
-need `agent-blackboard@^0.6.0`. Snapshot cleanup accepts only package-generated temporary paths.
-`appendJournal` now requires explicit mode, stable source-event identity, work
-outcome, feedback coverage, and exact repositories. This is a breaking pre-1.0 API change; adopt the
-shared contract before upgrading consumers. `appendJournal` reads a bounded UTF-8 note and delegates
-to `writeFeedback`, returning delivered or pending state rather than a success-shaped message.
-Programmatic callers launched from a different workspace directory pass their own module URL as
-`dependencies: { resolveFrom: import.meta.url }`; the CLI defaults to the current package context.
-It captures a target under a private tombstone, validates partition names, permissions, JSONL,
-ordering, terminal manifests, and the identity-bound cleanup receipt before deleting files, and
-restores the original path on a validation failure. Once deletion begins, it retains a private
-tombstone plus signed resume metadata instead; retry cleanup with the original partition-directory
-path and the same receipt until it completes. The partition command returns that receipt; directory
-cleanup requires it.
-The receipt is authenticated with an owner-only per-user HMAC key stored under a dedicated
-`0700` directory in the system temporary directory. This small host-local state is the trust
-boundary: a copied or caller-created receipt cannot authorize cleanup without that key.
-
 Host-lock environment:
 
 | Variable                                | Default               | Meaning                                     |
@@ -298,54 +245,6 @@ at most `limits.totalBytes` in all. A log that cannot be read is reported throug
 `failedJobLogFetchFailures` with empty text. Only job names and the decision are printed. The same
 pieces are exported from `vouchington-tooling/transient-retry` (`rerunKnownTransient`,
 `buildWorkflowRunContext`, `createGhApi`).
-
-## Auditing sandbox escalations
-
-`vouchington sandbox-command-audit --rules <module> [--settings-path <file>] [--repo-root <dir>]...
-[--worktree-glob <glob>]... [--projects-dir <dir>] [--codex-sessions-dir <dir>] [--session-id <id>]
-[--limit N] [--since DAYS] [--json] [--raw]` scans agent transcripts for Bash calls that left the
-sandbox (`dangerouslyDisableSandbox`), were denied, or failed on a permission signature, and groups
-them by command prefix. Transcript roots default to `CLAUDE_CONFIG_DIR/projects` and
-`CODEX_HOME/sessions` (else `~/.claude` and `~/.codex`). Discovery is scoped to the repository so
-other projects' commands are not reported as this repository's gaps: the roots are the current
-checkout plus every worktree `git worktree list` knows, or the `--repo-root` values, plus the
-matches of each `--worktree-glob` (a glob relative to each root, for worktree layouts git no longer
-lists). A transcript is attributed by its first recorded `cwd`; files whose cwd is unknown or
-outside the roots are counted on the `Scope:` line, never dropped silently. `--limit` caps files per
-source after scoping and `--since` is a day window. The default report holds only prefixes and
-counts; `--raw` adds full command and failure text for local inspection and `--json` serializes
-either view.
-
-The package ships no classification. The module named by `--rules` default-exports (or exports as
-`rules`) an object, or a function returning one:
-
-```js
-export default {
-  // Required. Turns the settings location into the repository's coverage answer, or { error }.
-  loadPolicy: ({ settingsPath, cwd }) => ({
-    // list is 'allow' | 'deny' | 'excluded'. 'allow' and 'excluded' receive a normalized
-    // command prefix; 'deny' receives each raw command.
-    covers: (list, commandOrPrefix) =>
-      myPolicy[list].some((rule) => matches(rule, commandOrPrefix)),
-  }),
-  // Optional. Claims a failed Bash result for a bucket of your own (any string); it runs after the
-  // E2BIG check and before the generic permission signatures, and its kinds are reported
-  // separately from bypass candidates. It also runs on Codex CommandExecution output, and Codex
-  // transcripts are only read when this rule is set.
-  classifyFailure: (command, text, source) =>
-    /read-only file system/.test(text) ? 'write-path' : undefined,
-  // Optional. Overrides any scan cap (see AuditLimits); each must be a non-negative integer.
-  limits: { maxRetainedRecords: 1000 },
-  worktreeGlobs: ['../checkouts/*'],
-}
-```
-
-Built-in failure kinds are `genuine` (permission denied, `EACCES`, `EPERM`, sandbox start failures,
-and a timeout against a loopback address) and `e2big`. A missing or unreadable policy, or an
-unresolvable repository, prints a `Status: unavailable` report so a retrospective can still embed
-the output. The pieces are exported from `vouchington-tooling/sandbox-command-audit`
-(`scanTranscripts`, `discoverTranscriptFiles`, `resolveRepoRoots`, `classifyAudit`, `formatReport`,
-`runAudit`). Codex escalations are not scanned: Codex agents journal those separately.
 
 ## Counting lines of code
 
@@ -626,10 +525,6 @@ import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-
 import { splitSqlStatements, stripSqlComments } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
-  inspectHarnessEnvironment,
-  selectHarnessSession,
-} from 'vouchington-tooling/agent-harness-identity'
-import {
   readVitestReportAttempts,
   writeVitestBlobManifest,
 } from 'vouchington-tooling/vitest-blob-manifest'
@@ -681,7 +576,6 @@ import {
   writeGeneratedFiles,
 } from 'vouchington-tooling/api-fixtures'
 import { decide, deriveRetryAttempt } from 'vouchington-tooling/transient-retry'
-import { scanTranscripts, classifyAudit } from 'vouchington-tooling/sandbox-command-audit'
 import { runStorybookBrowserTests } from 'vouchington-tooling/storybook-browser-runner'
 import { parseCsvRows, streamCsvRows } from 'vouchington-tooling/csv'
 import {
@@ -745,8 +639,6 @@ import {
   readDiagnosticReportSummaries,
   registerForkExitSentinel,
 } from 'vouchington-tooling/vitest-diagnostics'
-import { runRetrospectiveTranscript } from 'vouchington-tooling/retrospective-transcript'
-import { appendJournal, probeBlackboard } from 'vouchington-tooling/agent-blackboard'
 import { GITHUB_BODY_MAX_CHARACTERS, validateGitHubBodyLength } from 'vouchington-tooling'
 import { createPullRequest, processDiffCommand, runGh, runGit } from 'vouchington-tooling/gh-cli'
 import {
@@ -995,10 +887,6 @@ also needed.
 Machine-wide agent configuration now belongs to [vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).
 Use its `configure-agents.sh` and `diagnose-agents.sh`; project hooks and MCP configuration remain in their checkouts.
 
-`agent-harness-identity` inspects the four harness environment signals without choosing a winner.
-Callers supply their own precedence to `selectHarnessSession`, keeping product-specific identity
-policy out of this package.
-
 `checkWorkspaceGatesPolicy` rejects tracked test assertions that hard-code the exact version of a
 dependency declared by a non-fixture package manifest. Assert dependency membership or placement,
 or derive a configuration or documentation package spec from that manifest instead.
@@ -1225,135 +1113,16 @@ empty array so the consumer can enforce its own cardinality; a selected call mis
 row type fails with a descriptive error. The package does not choose source files, expected
 properties, or contract policy.
 
-## Workflow skills outside plugins
+## Linking skills
 
-The package ships a flat union of canonical workflow, testing, and database skills at
-`skills/<skill>/SKILL.md`. This stable installed path supports agents that do not load Claude or
-Codex plugins. The package build materializes plugin source trees without hand-copying skill content
-and writes sorted schema-v1 provenance to `skills/manifest.json`.
-Each manifest entry may declare its ordered `prerequisites`; ordinary Markdown links remain
-cross-references and never cause additional skills to be linked.
-Prerequisites ensure installation closure; they do not require eagerly reading every installed
-skill. Follow the invoked skill's conditional instructions for the current task.
-
-Canonical entrypoints direct agents to applicable local instructions and adapters before using
-portable policy. Local `AGENTS.md` may name an adapter alias; an already-read canonical skill or
-adapter is not loaded again. `linkSkill` still links files only: it does not load instructions,
-resolve local aliases, or execute a workflow. Validate observed agent loading separately from
-installation and packaged-resource checks.
-
-Use `readSkillManifest(skillsRoot)` to discover installed skills or
-`linkSkill({ name, sourceRoot, targetRoot })` to link one into an explicit consumer directory. The
-CLI equivalent is `vouchington link-skill <name> --source-root <skills-dir> --target-root <dir>`.
-When `sourceRoot` contains `manifest.json`, linking validates the packaged inventory and recursively
-links declared prerequisites. Without a manifest, it links the conventional
-`<sourceRoot>/<name>/SKILL.md` repository-local skill. It rejects missing or unsafe sources, paths
-outside either root, and existing non-matching destinations.
-`targetRoot` must already exist as a physical directory path: symlinked target roots or ancestors are
-rejected.
-
-## Validated feedback and delivery
-
-Import `createFeedbackEnvelope`, `validateFeedbackEnvelope`, `writeFeedback`, `verifyFreshFeedback`,
-`composeRetrospective`, `feedbackOutboxStatus`, and `flushFeedbackOutbox` from the existing
-`vouchington-tooling/agent-blackboard` subpath. Consumers must run Node 24 or newer and install `agent-blackboard@^0.6.0` explicitly alongside
-`vouchington-tooling`; the provider is not installed by this package. Missing provider installation
-returns `client-unavailable`; missing or invalid connection configuration returns
-`configuration-invalid`, separately from transport outages and authentication rejection.
-The upstream `agent-blackboard` client still owns the
-service protocol; this integration adds no provider schema or service. Supply consumer module
-context through `dependencies.resolveFrom` or inject the client loader at the transport boundary.
-
-The version-one envelope retains canonical `markdown` and storage `type: journal | retrospective`.
-It requires exact canonical repositories, stable URL-safe `sourceEventId`, ISO timestamp, explicit
-`workOutcome`, and `feedbackCoverage` with status, sources, and dropped count. Optional category is
-context only. Retrospectives retain valid date and integer/string issue/PR references. Markdown is
-capped at 12 KB and the envelope at 16 KB. Known credentials are redacted; authors remain responsible
-for minimizing summaries and excluding raw logs, transcripts, environment dumps, and undisclosed
-secrets. A bound violation fails visibly without clipping findings.
-
-`writeFeedback({identity, envelope, mode, ...})` accepts an exact caller-owned session identity and
-never manufactures native agent identities. Interactive mode requires an absolute outbox
-directory. Ancestor ownership and permissions are not checked; existing directory and record modes
-are accepted. New directories and files default to `0700` and `0600`. The outbox itself must be a
-real directory, and records must be regular files. The writer persists before transport with atomic
-rename, file/directory fsync, and a stable record path. The outbox holds at most 128 records and 2 MB. Saturation,
-corruption, or persistence failure blocks capture and preserves unsent records. Delivered records
-are removed only after matching readback. Pending state includes count and a safe diagnostic;
-interactive CLI exit zero means durable retention, and callers must inspect the printed status to
-know whether delivery was acknowledged. Autonomous errors and unpersisted writes fail nonzero.
-Identity, content, and archived-session conflicts fail in either mode while preserving the unsent
-record; they are not reported as transient pending delivery. Replay retains permanently conflicted
-records and continues to deliver unrelated pending records; transient failures stop that replay.
-Verified delivery retains its receipt when local cleanup fails, returning
-`cleanupDiagnostic` with value `"outbox-cleanup-failed"`. A retained or crash-reappearing record is
-safe to replay: an event is identified by session, `sourceEventId`, and content, and a duplicate that
-differs only in `timestamp` is the same event, so it reports the stored record's `timestamp` and
-receipt and the retained duplicate is removed.
-Use the `outbox_flush` MCP tool to replay unchanged pending records after connectivity returns.
-
-Autonomous mode prohibits the filesystem outbox. `verifyFreshFeedback` requires a fresh source-event
-write plus readback of its own append receipt and rejects visible duplicate source records. This
-is fresh online reporting evidence, not a distributed execution lease: eventually consistent
-provider reads cannot establish source uniqueness. Trusted controllers
-supply a unique new authorization-probe source ID, preserve their authoritative run/session
-lineage, and atomically claim and revalidate the attempt before execution. Terminal writes keep work outcome separate from coverage and returned delivery state.
-The delivered result includes a verified receipt with session ID, source-event ID and creation time.
-Controllers require this online result together with atomically established attempt ownership
-before execution.
-
-Delivery is at least once. Replays pre-read matching source identity/content, accept equivalent
-persistent duplicates, and reject conflicting reuse. Equality ignores object property order while
-preserving array order. Each online operation has a 20-second deadline (`timeoutMs` can shorten it);
-readback scans at most 10,000 records or 2 MB. The SDK does not expose cancellation for in-flight
-requests, so a timed-out write can commit later. That never grants admission or a delivery receipt;
-replay the identical envelope and source ID to verify its actual persistence.
-
-`composeRetrospective` invokes the existing fact/transcript collectors with raw output disabled and
-generates required sections and markers. Tool and architectural assessments preserve observation,
-evidence, disposition and tracking reference. None-observed and unassessed states need a scoped
-reason. Complete coverage is rejected when required sources are unavailable or capture is partial.
-Typed collector reports expose availability independently of rendered text. Generated frontmatter carries validated `work_outcome` and `feedback_coverage`
-for consumers to preserve or reject conflicting explicit overrides; trusted mode stays external.
-Human top-five summaries do not authorize dropping additional durable findings.
-
-The `## CI Failures` and `## Sandbox & Permission Audit` sections come from one optional audit
-source, `journal: {journalLoader}`: both sections are assessed from the session's journal entries
-alone, with the text stating `journal entries only`. `feedbackCoverage.status: 'complete'` is
-rejected when no journal source is supplied (the error names the missing source), and a journal
-audit does not count as assessed when the loader reports `not-found` (nothing else establishes that
-the session was observed), throws, or is truncated by the scan bounds.
-
-```ts
-await composeRetrospective({ ...input, journal: { journalLoader } })
-```
-
-`journalLoader` is a `JournalLoader`; `JournalLoader`, `JournalLoadResult`,
-`JournalEntry`, and `JournalAuditOptions` are exported as types from
-`vouchington-tooling/agent-blackboard`. The `## CI Failures` block grammar has three status
-lines (`failures observed`, `none observed`, `unavailable (<reason>)`). An entry may hold several
-CI-failure blocks, and each top-level block line (`` - ` ``) starts one. A block that names
-`recurring` or `one-off` with `GitHub Actions` but does not match the grammar is reported as one
-`unparsed` note counting such blocks, never silently dropped.
-Journal-only sandbox and permission entries are journal Markdown entries that hold one or more
-blocks, split the same way, escaped and length-bounded like CI failures. A block that names
-`sandbox-escalation`, `sandbox-failure`, or `ambiguous-failure` but does not match the grammar is
-reported as an `unparsed` note; other text is ignored:
-
-```markdown
-- `sandbox-escalation` — git push — network write blocked
-  - Outcome: requested | approved | denied | unknown
-  - Evidence: permission prompt shown
-  - Disposition: reran with approval
-- `sandbox-failure` — node test — EPERM writing outside the worktree
-  - Evidence: stderr showed EPERM
-  - Disposition: moved output under TMPDIR
-```
-
-`ambiguous-failure` takes the same shape as `sandbox-failure`. The section reports
-`Status: none observed` or `Status: events observed`, each followed by
-`(journal entries only)`; a truncated scan reports
-`unavailable (journal scan incomplete)` with the entries read so far.
+The package no longer ships skills or a skill manifest. `linkSkill({ name, sourceRoot, targetRoot })`
+links one repository-local skill (`<sourceRoot>/<name>/SKILL.md`) into an explicit consumer
+directory, and the CLI equivalent is
+`vouchington link-skill <name> --source-root <skills-dir> --target-root <dir>`. It links files only:
+it does not load instructions or execute a workflow. It rejects missing or unsafe sources, paths
+outside either root, and existing non-matching destinations. `targetRoot` must already exist as a
+physical directory path: symlinked target roots or ancestors are rejected. When `sourceRoot`
+contains a `manifest.json`, linking validates that inventory and links its declared prerequisites.
 
 ## Basic Auth exemption facts
 
@@ -1383,19 +1152,6 @@ pattern, path aliases, and an optional exclusions map. An empty map is the zero-
 ratchet: any exclusion entry, even one that matches no component, makes `ok` false. Namespace imports of the component directory fail
 the check because coverage cannot see which export was used. `vouchington story-coverage` runs
 the same check and needs the optional `no-mistakes` peer.
-
-## Retrospective distill classifier
-
-`vouchington-tooling/retrospective-distill` exports `classifySession(session, entries, cutoffs)`,
-which assigns a session one of `retrospective`, `entry-type-unresolved`, `checkpoint-only`,
-`journal-only`, `zero-entry-child`, or `zero-entry-root` and decides distillation eligibility
-against caller-supplied `retroCutoff` and `sessionCutoff` timestamps. It deduplicates replayed
-source events, quarantines unknown entry types, invalid feedback envelopes, and conflicting source
-events, and never marks an `entry-type-unresolved` session eligible. `readPartitionRecords(path)`
-reads a local agent-blackboard partition JSONL file; `parseDistillClassifyArgs` and
-`runDistillClassify` wrap both behind `<partition.jsonl> --retro-cutoff <iso> --session-cutoff
-<iso>` and print one tab-separated line per session. The code is the source of truth for the
-taxonomy; the retrospective-distill skill is its human-facing description.
 
 ## Static schema-allowlist pairs
 

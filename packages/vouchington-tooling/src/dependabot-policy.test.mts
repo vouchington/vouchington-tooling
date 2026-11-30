@@ -94,7 +94,6 @@ describe('Dependabot policy', () => {
     expect(npm?.cooldown.exclude).toEqual([
       '@vouchington/postgres',
       '@vouchington/worker-runtime',
-      'agent-blackboard',
       'coverage-check',
       'eslint-plugin-no-mistakes',
       'no-mistakes',

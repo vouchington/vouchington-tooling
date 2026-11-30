@@ -37,37 +37,10 @@ Generic ESLint/Oxlint rules belong in `jonathanong/no-mistakes`, not this repo. 
 
 Use `pr-shepherd` (not `gh pr checks`) to iterate pull requests.
 
-## Agent Blackboard
+## Agent journaling
 
-Journal through the `vouchington mcp` server. vouchington-machines registers it machine-wide as
-`vouchington-tooling` in every harness and disables the upstream `agent-blackboard` plugin
-(vouchington#1019); this repository carries no `.mcp.json`, `.claude/settings.json`, or
-`.codex/config.toml` for that. Follow `vouchington-workflow:blackboard` for the tools and
-journaling policy. Choose an explicit root session id and ensure it before
-recording work, preserve exact parent/child session identities, and append contemporaneous notes
-for failed checks, denied permissions, scope changes, repeated fixes, and reusable tool gaps. Tag
-every entry's `repositories` with only the sorted, deduplicated lowercase `owner/name` values
-relevant to it; `journal_append` merges them into the session's repository union. Each agent writes
-only its own session. Start a new session for work after archival.
-
-The hosted connection requires `AGENT_BLACKBOARD_URL` and `AGENT_BLACKBOARD_TOKEN`. Never search
-for, print, or mint credentials. Select the trusted runner mode explicitly: interactive work may
-continue after the shared writer persists sanitized feedback in its bounded outbox, with
-the `pendingCount` (this session) and `worktreePendingCount` (every session) from `outbox_status`
-and delivery through `outbox_flush`. Failed persistence or
-identity/content conflicts block capture. Autonomous work requires fresh online append/readback
-before admission and acknowledged terminal reporting; missing or rejected credentials block it.
-Never substitute an ad hoc local journal file or use an outbox to authorize autonomous work.
-MCP is the supported path: when it is unavailable, stop journaling and tell the human how to
-restore it: run vouchington-machines' `./configure-agents.sh`, then `./diagnose-agents.sh`, when it
-is not registered, and reconnect it (`/mcp` in Claude Code, or restart Codex) when it is
-disconnected. Never request an unsandboxed run to obtain the token.
-Host permission denials still require approval.
-The machine-registered server runs its own installation and imports no checkout code itself, but the
-retrospective and pull request tools run the checkout's declared policy module in a child process
-without blackboard credentials. That child runs as the same user, so it is not a sandbox (on Linux
-it could read the server's `/proc/<pid>/environ`): treat the policy module, and the worktree's `.git/config` that retrospective facts run `git` under, as trusted code. The source CLI here still sees the blackboard credentials when run
-with them, so review untrusted branches with the credentials unset.
+Journal and coordinate through `agent-blackboard` and the agent-journaling skills. Follow the
+journaling policy those skills define; this repository adds none of its own.
 
 ## Extracted modules
 

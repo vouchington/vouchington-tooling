@@ -35,19 +35,13 @@ describe('subcommand help', () => {
     expect(commandUsage('gha-artifacts-cleanup')).toContain('sweep')
     expect(commandUsage('with-host-lock')).toContain('--name')
     expect(commandUsage('with-host-lock')).not.toContain('agent-harness-config')
-    expect(commandUsage('retrospective-facts')).toContain('--pr')
-    expect(commandUsage('mcp')).toContain('journal_append')
     expect(commandUsage('hook')).toContain('--policy <module>')
-    expect(commandUsage('sandbox-command-audit')).toContain('--worktree-glob')
     expect(commandUsage('cloc')).toContain('--scc-bin')
     expect(commandUsage('coverage-scope-check')).toContain('--scope-file')
     expect(commandUsage('trivy-policy')).toContain('--findings-exit-code-env')
     expect(commandUsage('docker-image-mirror')).toContain('--mirror')
     expect(commandUsage('workspace-registry-check')).toContain('--runtime-prefix')
     expect(commandUsage('storybook-browser-runner')).toContain('--result-file')
-    expect(commandUsage('agent-blackboard')).toContain('distill classify')
-    expect(commandUsage('agent-blackboard')).not.toContain('journal append')
-    expect(commandUsage('retrospective-transcript')).toContain('--session-id')
     expect(() => commandUsage('nope')).toThrow('unknown command: nope')
     const missing = 'Commands:\n  gamma   Gamma\n   \n\nOptions:\n\n'
     expect(commandNames(missing)).toEqual(['gamma'])
@@ -79,11 +73,9 @@ describe('subcommand help', () => {
       kind: 'with-host-lock',
       args: ['--', '--help'],
     })
-    expect(parseCli(['node', 'vouchington', 'retrospective-facts', '--pr', '1', '--help'])).toEqual(
-      {
-        kind: 'command-help',
-        command: 'retrospective-facts',
-      },
-    )
+    expect(parseCli(['node', 'vouchington', 'cloc', '--', '--help'])).toEqual({
+      kind: 'cloc',
+      args: ['--', '--help'],
+    })
   })
 })

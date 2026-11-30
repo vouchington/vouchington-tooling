@@ -13,7 +13,6 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@vouchington/postgres'
   - '@vouchington/worker-runtime'
-  - agent-blackboard
   - coverage-check
   - eslint-plugin-no-mistakes
   - no-mistakes
