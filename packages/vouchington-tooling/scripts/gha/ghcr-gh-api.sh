@@ -52,8 +52,9 @@ ghcr_delete() {
 }
 
 # ghcr_budget_spent: true once GHCR_DELETE_BUDGET_SECONDS (unset or 0: no limit) have passed since
-# the script started, so a scheduled run stops deleting before its job's timeout. The rest is
-# deleted by the next run.
+# the script started. Callers check it before each delete, so a scheduled run stops starting new
+# deletes before its job's timeout; a delete already under way still finishes its retries. The rest
+# is deleted by the next run.
 ghcr_budget_spent() {
   local budget="${GHCR_DELETE_BUDGET_SECONDS:-0}"
   case "$budget" in '' | *[!0-9]*) budget=0 ;; esac

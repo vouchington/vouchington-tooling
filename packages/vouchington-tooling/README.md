@@ -99,9 +99,11 @@ Packages come from the arguments, or from `GHCR_PACKAGES` (space separated) when
 
 Both strategies retry a GitHub API response of HTTP 429 or 5xx, `GHCR_API_ATTEMPTS` (4) attempts
 in all, waiting `GHCR_API_RETRY_DELAY` (2) seconds and doubling each time. A delete that returns
-404 after a retried attempt counts as deleted. Set `GHCR_DELETE_BUDGET_SECONDS` below the job's
-timeout to stop deleting once that many seconds have passed since the script started; the next run
-deletes the rest (unset or 0: no limit). A failed listing exits 1. A failed delete exits 1: the
+404 after a retried attempt counts as deleted. `GHCR_DELETE_BUDGET_SECONDS` (unset or 0: no limit)
+stops starting new deletes once that many seconds have passed since the script started; the next
+run deletes the rest. It is checked only between deletes, not a hard deadline: a delete already
+under way finishes its retries, so set it below the job's timeout by at least one call's full
+retry backoff (14 s with the defaults) plus the time a request can take. A failed listing exits 1. A failed delete exits 1: the
 default strategy finishes the other deletes first, and `--main-history` stops at it.
 
 `require-up-to-date` fetches the requested remote branch and fails unless its fetched tip is an
