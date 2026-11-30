@@ -90,10 +90,14 @@ function setup(
 set -euo pipefail
 if [ "$1" = auth ]; then [ -z "\${FAKE_NO_AUTH:-}" ] || exit 1; echo test-token; exit 0; fi
 if [ "$1" = api ] && [ "$2" = user ]; then echo octocat; exit 0; fi
+once() { [ -n "\${!1:-}" ] && [ ! -e "${root}/$1" ] && touch "${root}/$1"; }
 if [ "$1" = api ] && [ "$2" = --method ]; then
+  if [ -e "${root}/FAKE_DELETE_502" ]; then echo 'HTTP 404: Not Found (HTTP 404)' >&2; exit 1; fi
   echo "$4" >> "${deletes}"
+  if once FAKE_DELETE_502; then echo 'HTTP 502: Bad Gateway (HTTP 502)' >&2; exit 1; fi
   exit 0
 fi
+if once FAKE_LIST_502; then echo 'HTTP 502: Bad Gateway (HTTP 502)' >&2; exit 1; fi
 path=\${!#}
 path=\${path%%\\?*}
 package=$(basename "$(dirname "$path")")
@@ -154,6 +158,7 @@ function run(context: ReturnType<typeof setup>, args: string[], extraEnv: NodeJS
       PATH: `${context.bin}:${process.env.PATH ?? ''}`,
       GHCR_OWNER_TYPE: 'org',
       GHCR_OWNER: 'acme',
+      GHCR_API_RETRY_DELAY: '0',
       ...extraEnv,
     },
   })
@@ -217,6 +222,55 @@ describe('ghcr-package-retention --main-history', { timeout: 60_000 }, () => {
     const failed = run(context, ['broken'])
     expect(failed.status).toBe(1)
     expect(failed.stderr).toContain('::error::Could not list broken versions')
+  })
+
+  it('retries a 502 listing and counts a 404 after a 502 delete as deleted', () => {
+    const context = setup({ api: [] }, 2)
+    writeFileSync(
+      join(context.bin, '..', 'pages.json'),
+      JSON.stringify({
+        api: [
+          version(1, [`sha-${context.revisions[0]}`], days(5)),
+          version(2, [`sha-${context.revisions[1]}`]),
+        ],
+      }),
+    )
+    const result = run(context, ['--apply', 'api'], {
+      GHCR_KEEP_MAIN: '1',
+      FAKE_LIST_502: '1',
+      FAKE_DELETE_502: '1',
+    })
+    expect({ status: result.status, stderr: result.stderr }).toMatchObject({ status: 0 })
+    expect(result.stderr.match(/retrying after 0s \(attempt 1\/4\): HTTP 502/g)).toHaveLength(2)
+    expect(result.stdout).toContain('Deleted 1 version(s).')
+    expect(deleted(context)).toEqual(['orgs/acme/packages/container/api/versions/2'])
+  })
+
+  it('stops at GHCR_DELETE_BUDGET_SECONDS and fails on a delete that keeps failing', () => {
+    const context = setup({ api: [] }, 2)
+    writeFileSync(
+      join(context.bin, '..', 'pages.json'),
+      JSON.stringify({
+        api: [
+          version(1, [`sha-${context.revisions[0]}`], days(5)),
+          version(2, [`sha-${context.revisions[1]}`]),
+        ],
+      }),
+    )
+    const stopped = run(context, ['--apply', 'api'], {
+      GHCR_KEEP_MAIN: '1',
+      GHCR_DELETE_BUDGET_SECONDS: '1',
+      FAKE_LIST_502: '1',
+      GHCR_API_RETRY_DELAY: '1',
+    })
+    expect(stopped.status).toBe(0)
+    expect(stopped.stdout).toContain('Deleted 0 version(s).')
+    expect(stopped.stdout).toContain('::notice::Stopped deleting')
+    expect(deleted(context)).toEqual([])
+    writeFileSync(join(context.bin, '..', 'FAKE_DELETE_502'), '')
+    const failed = run(context, ['--apply', 'api'], { GHCR_KEEP_MAIN: '1' })
+    expect(failed.status).toBe(1)
+    expect(failed.stderr).toContain('::error::Could not delete api version 2: HTTP 404')
   })
 
   it('validates its inputs', () => {
