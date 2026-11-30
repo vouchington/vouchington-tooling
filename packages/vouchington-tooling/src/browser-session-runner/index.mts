@@ -5,22 +5,13 @@ import type { BrowserSessionDeps, BrowserSessionOptions, BrowserSessionResult } 
 
 export type {
   BrowserSessionDeps,
-  BrowserSessionEvent,
   BrowserSessionExit,
   BrowserSessionOptions,
-  BrowserSessionOutput,
   BrowserSessionProcess,
   BrowserSessionResult,
-  BrowserSessionTerminationReason,
   BrowserSessionWatchdog,
-  BrowserSessionWatchdogCleanup,
-  BrowserSessionWatchdogController,
 } from './types.mts'
-export {
-  isProcessGroupAlive,
-  ProcessGroupDrainTimeoutError,
-  waitForProcessGroupExit,
-} from './process-group.mts'
+export { isProcessGroupAlive, waitForProcessGroupExit } from './process-group.mts'
 
 const defaultDeps: BrowserSessionDeps = {
   clearInterval,

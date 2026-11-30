@@ -2,26 +2,18 @@
 import { realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { runSwiftSemanticEqualCli } from '../swift-semantic-equal/cli.mts'
 import { runAgentIssueLabels } from './commands/agent-issue-labels.mts'
 import { runGhaArtifactsCleanup } from './commands/gha-artifacts-cleanup.mts'
 import { runGhaRuntimeAudit } from './commands/gha-runtime-audit.mts'
 import { runGitleaksDirectoryScanCommand } from './commands/gitleaks-directory-scan.mts'
-import { runHttpOrigin } from './commands/http-origin.mts'
-import { runPnpmInstallCli } from './commands/pnpm-install.mts'
 import { runRunnerPortPolicy } from './commands/runner-port-policy.mts'
 import { runScript } from './commands/spawn-script.mts'
 import { runNugetCentralVersionCommand } from './commands/nuget-central-version.mts'
 import { runDeadCodeCli } from '../dead-code/cli.mts'
 import { runVerifyWorkflowSecretsCli } from '../workflow-secrets-drift/cli.mts'
 import { runRunnerPolicyCli } from '../runner-policy/cli.mts'
-import { runVitestBlobManifestCommand } from './commands/vitest-blob-manifest.mts'
-import { runVitestReportAttemptCommand } from './commands/vitest-report-attempt.mts'
-import { runPrepareVitestReportsCommand } from './commands/prepare-vitest-reports.mts'
 import { runLinkSkill } from './commands/link-skill.mts'
-import { runHookCommand } from './commands/hook.mts'
 import { runWorktreeCommand } from './commands/worktree.mts'
-import { runTmuxCommand } from '../tmux/cli.mts'
 import { runHostStoragePreflightCli } from '../host-storage/cli.mts'
 import { runWithHostLock } from './commands/with-host-lock.mts'
 import { runFreshBase } from './commands/fresh-base.mts'
@@ -66,14 +58,6 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       const spec = SCRIPT_PATHS[parsed.command]
       return runScript(spec.command, packageScriptPath(spec.path), parsed.args)
     }
-    case 'pnpm-install':
-      return runPnpmInstallCli(parsed.args)
-    case 'vitest-blob-manifest':
-      return runVitestBlobManifestCommand(parsed.args)
-    case 'vitest-report-attempt':
-      return runVitestReportAttemptCommand(parsed.args)
-    case 'prepare-vitest-reports':
-      return runPrepareVitestReportsCommand(parsed.args)
     case 'nuget-central-version':
       return runNugetCentralVersionCommand(parsed.args)
     case 'verify-workflow-secrets':
@@ -82,10 +66,6 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       return runRunnerPolicyCli(parsed.args)
     case 'dead-code':
       return runDeadCodeCli(parsed.args)
-    case 'swift-semantic-equal':
-      return runSwiftSemanticEqualCli(parsed.args)
-    case 'http-origin':
-      return runHttpOrigin(parsed.field, parsed.value)
     case 'gha-artifacts-cleanup':
       return runGhaArtifactsCleanup(parsed)
     case 'agent-issue-labels':
@@ -94,22 +74,14 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       return runStoryCoverageLazy(parsed)
     case 'link-skill':
       return runLinkSkill(parsed)
-    case 'transient-retry':
-      return import('./commands/transient-retry.mts').then((command) =>
-        command.runTransientRetryCommand(parsed.args),
-      )
     case 'cloc':
       return import('./commands/cloc.mts').then((command) => command.runClocCommand(parsed.args))
     case 'storybook-browser-runner':
       return import('./commands/storybook-browser-runner.mts').then((command) =>
         command.runStorybookBrowserRunnerCommand(parsed.args),
       )
-    case 'hook':
-      return runHookCommand(parsed.args)
     case 'worktree':
       return runWorktreeCommand(parsed.args)
-    case 'tmux':
-      return runTmuxCommand(parsed.args)
     case 'require-up-to-date':
       return runRequireUpToDate(parsed)
     case 'fresh-base':

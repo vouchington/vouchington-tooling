@@ -16,41 +16,23 @@ Commands:
   gha-output                    Write a collision-safe multiline GITHUB_OUTPUT record
   gha-needs-results             Fail if required GitHub Actions job results failed
   download-with-diagnostics     Download a URL and report HTTP status on failure
-  download-optional-run-artifacts  Download optional artifacts from the current run
-  host-pressure-diagnostics     Print a bounded host memory/OOM/PSI snapshot
   allocate-browser-safe-ports   Allocate Fetch-safe localhost ports
-  diagnose-port-collision       Capture bounded localhost port diagnostics
   prepare-trivy-db              Download the Trivy vulnerability database
   gha-artifacts-cleanup         Delete classified GitHub Actions artifacts
   agent-issue-labels            Map changed paths to labels; create missing repository labels
-  http-origin                   Validate an optional HTTP(S) origin
-  vitest-blob-manifest          Stamp a vitest-blob-manifest:v1 identity file
-  vitest-report-attempt         Write or read a Vitest report-attempt marker
-  prepare-vitest-reports        Validate and select Vitest report JSON files
-  pnpm-install                  Install a pnpm workspace with retry and release-age fail-fast
-  check-cache-size              Measure a path and decide whether to save a GHA cache
   make-shard-matrix             Emit a [1..N] GitHub Actions shard matrix
-  load-runner-env               Overlay a runner env file onto GITHUB_ENV with injection guards
-  clean-workspace               Reset a persistent-runner workspace with a fork-PR trust gate
   install-github-release        Download a checksum-verified GitHub Release binary
   run-with-timeout              Run a command with GNU timeout or a Perl fallback
   lint-links                    Two-pass lychee: internal links fail, external warn
   wait-for-apt-locks            Wait until apt/dpkg lock files are free
-  install-playwright-chromium-arm64  Install Playwright Chromium from browsers.json
   ghcr-package-retention        Delete old GHCR package versions (KEEP_MIN or --main-history)
-  harness-admission-lane        Compute a GITHUB_RUN_ID admission lane for fleet fan-out
-  gha-collaborator-trust        Classify authors as write-access collaborators or not
   nuget-central-version         Validate a Directory.Packages.props PackageVersion delta
   verify-workflow-secrets       Check a secret inventory against live repository and environment secrets
   runner-policy                 Check workflow runner labels and jobs against a config
   dead-code                     Gate unused code against a committed jscpd baseline
-  swift-semantic-equal          Compare Swift sources ignoring comments and whitespace
   link-skill                    Link one repository-local skill into an explicit consumer directory
-  hook                          Run a repository policy module as a pre/post tool-use hook
   worktree                      Reclaim finished git worktrees (dry run unless --yes)
-  tmux                          Run configured dev windows in tmux; name panes; agent reminders
   story-coverage                Check component exports are imported by stories
-  transient-retry               Rerun a failed GitHub Actions run when an injected rule matches
   cloc                          Count tracked lines of code by category and service with scc
 ${POLICY_COMMANDS}  storybook-browser-runner      Run the Storybook Vitest browser project with cache, retry and watchdog
 
@@ -92,54 +74,28 @@ gha-workspace-policy [--root <directory>] [--workflow-directory <directory>] [--
 gha-output <name>
 gha-needs-results [label]
 download-with-diagnostics <url> <destination> [-- curl-args...]
-download-optional-run-artifacts (--name <name>... | --pattern <pattern>) --dir <directory>
-host-pressure-diagnostics
 allocate-browser-safe-ports <count> [--policy path] [--forbidden-ports path]
-diagnose-port-collision [--ports "2200 2216"] [--output-dir PATH]
 prepare-trivy-db
 gha-artifacts-cleanup run --run-id <id> [--keep-pattern glob] [--delete-pattern glob] [--patterns-file json]
 gha-artifacts-cleanup sweep --older-than-hours <n> [--keep-pattern glob] [--delete-pattern glob] [--patterns-file json]
 agent-issue-labels labels-from-paths [--labeler <path>] <path>...
 agent-issue-labels ensure-labels [--repo owner/name] [--policy-file json] [--update] <label>...
-http-origin [--field NAME] [value]
-vitest-blob-manifest <suite> [reports-directory]
-vitest-report-attempt <write DIRECTORY SUITE|read ROOT>
-prepare-vitest-reports [primary-directory] [fallback-directory] [output-directory]
-pnpm-install --runner-lifecycle persistent|ephemeral|ephemeral-full --install-scripts true|false
-check-cache-size <path> <max-bytes> <label>
 make-shard-matrix <total>
-load-runner-env
-clean-workspace
 install-github-release --repo owner/name --version X --asset 'name-{platform}.tar.gz' --bin name [--tag-prefix PREFIX] [--expected-sha256 SHA256] [--no-checksum] [--checksums-asset NAME] [--version-flag FLAG] [--bin-dir DIR]
 run-with-timeout <timeout-seconds> <kill-after-seconds> <command...>
 lint-links [--offline] [--config PATH] [--glob PATTERN] [files...]
 wait-for-apt-locks
-install-playwright-chromium-arm64 [name:archive...]
 ghcr-package-retention [--main-history] [--apply|--dry-run] [<url-encoded-package>...]
-harness-admission-lane <lanes>
-gha-collaborator-trust <owner/repo> [--allow-bot <login>]... < authors.json
 nuget-central-version <trusted-props> <candidate-props> <metadata-json> <output-props>
 verify-workflow-secrets [--repo OWNER/NAME] [--confirm NAME,...] [--inventory MODULE] [--export NAME] [--branch NAME]
 runner-policy [--config FILE] [--root DIR]
 dead-code --baseline PATH [--seed|--update] [--config PATH] [--binary PATH] [--repo-root PATH] [--entry GLOB]... [--snapshot-ignore GLOB]... [--exclude GLOB]...
-swift-semantic-equal <base> <head> <file.swift>
 link-skill <name> --source-root <skills-dir> --target-root <consumer-skills-dir>  Link a repository-local skill
-hook pre-tool-use|post-tool-use --harness claude|codex|cursor|grok --policy <module> [--root <dir>] [--automation-env NAME]...
-  Reads the harness hook payload on stdin. <module> default-exports a policy object (or a function
-  of the hook context returning one) with a command rule table, post-tool-use checkers, and an
-  optional reminder. pre-tool-use exits 2 to block, and also when the policy cannot load.
-  post-tool-use is advisory and always exits 0. --root defaults to the working directory.
-  Each --automation-env NAME (repeatable) marks the run unattended when that environment variable
-  is set, non-empty, and not 0 or false; CI markers and claude -p are always unattended.
 
 worktree reclaim [--yes] [--json] [--max-worktrees N] [--timeout-ms N] [--pr-limit N] [--after PATH]
   Dry run by default. Removes clean, fully pushed worktrees whose same-repository PR for the
   branch is merged or closed at exactly HEAD, using git worktree remove (never forced).
   Skips the main checkout, the current worktree, and locked, bare or detached worktrees.
-
-transient-retry --rules <module> [--repo owner/name] [--token-env NAME] [--dry-run] <run-id>
-  Loads a module exporting "rules" (and optionally "limits"), evaluates them against the failed run,
-  and reruns only on a match. Exits 0 on rerun, 2 when none is warranted, 1 on error.
 
 cloc --config <file> [--scc-bin <path>] [--json]
   Counts git-tracked lines with scc (SCC_BIN or --scc-bin, else "scc"), classified into
@@ -155,10 +111,6 @@ ${POLICY_USAGE}storybook-browser-runner --project <name> [--command <cmd>] [--re
   whose appearance is recorded. Tuned by <PREFIX>_STARTUP_ATTEMPTS, _OPTIMIZER_STALL_MS, _HANG_MS,
   _SESSION_BUDGET_MS, _DIAGNOSTICS_FILE, _PERSISTENT_CACHE, _PERSISTENT_CACHE_DIR and _COVERAGE
   (PREFIX defaults to STORYBOOK_BROWSER). Exits with the resolved test exit code.
-
-tmux up --config <file> [--root <dir>] [--no-attach] [-v|--verbose]
-tmux name [--socket PATH --pane %ID --worktree PATH] <name> | read-title | post-tool | agent-reminder <event>
-  Environment: TMUX_TARGET_BIN, TMUX_TARGET_ROOT, TMUX_NAME_COMMAND, AGENT_TMUX_SOCKET/PANE/WORKTREE.
 
 story-coverage --root <dir> --component-root <rel> --story-root <rel> --source-extension <ext> --component-extension <ext> --marker <regex> --story-pattern <regex> [--alias <prefix>=<path>] [--exclusions <json>] [--exclusions-label <text>]
 `

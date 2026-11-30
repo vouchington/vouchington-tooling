@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runCli } from './index.mts'
 import { parseGhaArtifactsCleanup } from './parse-gha-artifacts-cleanup.mts'
 import { parseGhaRuntimeAudit } from './parse-gha-runtime-audit.mts'
-import { parseHttpOrigin, parseRunnerPortPolicy } from './parse-options.mts'
+import { parseRunnerPortPolicy } from './parse-options.mts'
 import { parseCli, parseCommandHelp } from './parse.mts'
 import { commandNames, commandUsage } from './usage.mts'
 
@@ -35,7 +35,6 @@ describe('subcommand help', () => {
     expect(commandUsage('gha-artifacts-cleanup')).toContain('sweep')
     expect(commandUsage('with-host-lock')).toContain('--name')
     expect(commandUsage('with-host-lock')).not.toContain('agent-harness-config')
-    expect(commandUsage('hook')).toContain('--policy <module>')
     expect(commandUsage('cloc')).toContain('--scc-bin')
     expect(commandUsage('coverage-scope-check')).toContain('--scope-file')
     expect(commandUsage('trivy-policy')).toContain('--findings-exit-code-env')
@@ -51,10 +50,10 @@ describe('subcommand help', () => {
   it('ignores help when the command is missing, unknown, or after --', () => {
     expect(parseCommandHelp(undefined, ['--help'])).toBeUndefined()
     expect(parseCommandHelp('nope', ['--help'])).toBeUndefined()
-    expect(parseCommandHelp('swift-semantic-equal', [])).toBeUndefined()
-    expect(parseCommandHelp('swift-semantic-equal', ['-h'])).toEqual({
+    expect(parseCommandHelp('cloc', [])).toBeUndefined()
+    expect(parseCommandHelp('cloc', ['-h'])).toEqual({
       kind: 'command-help',
-      command: 'swift-semantic-equal',
+      command: 'cloc',
     })
   })
 
@@ -63,7 +62,6 @@ describe('subcommand help', () => {
       expect(parseGhaRuntimeAudit([flag])).toEqual({ kind: 'help' })
       expect(parseGhaArtifactsCleanup([flag])).toEqual({ kind: 'help' })
       expect(parseGhaArtifactsCleanup(['run', flag])).toEqual({ kind: 'help' })
-      expect(parseHttpOrigin([flag])).toEqual({ kind: 'help' })
       expect(parseRunnerPortPolicy([flag])).toEqual({ kind: 'help' })
     }
   })

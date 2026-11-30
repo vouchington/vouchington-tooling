@@ -1,25 +1,17 @@
 const FORWARDED = [
   'with-host-lock',
   'host-storage',
-  'pnpm-install',
-  'vitest-blob-manifest',
-  'vitest-report-attempt',
-  'prepare-vitest-reports',
   'nuget-central-version',
   'verify-workflow-secrets',
   'runner-policy',
   'dead-code',
-  'swift-semantic-equal',
-  'hook',
   'worktree',
-  'transient-retry',
   'cloc',
   'coverage-scope-check',
   'trivy-policy',
   'docker-image-mirror',
   'workspace-registry-check',
   'storybook-browser-runner',
-  'tmux',
 ] as const
 
 type Name = (typeof FORWARDED)[number]

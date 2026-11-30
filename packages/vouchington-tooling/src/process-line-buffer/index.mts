@@ -1,5 +1,5 @@
 export const DEFAULT_TRUNCATED_LINE_MARKER = ' [oversized line truncated] '
-export const DEFAULT_MAX_PENDING_LINE_LENGTH = 64 * 1024
+const DEFAULT_MAX_PENDING_LINE_LENGTH = 64 * 1024
 
 export function boundPendingLine(
   value: string,

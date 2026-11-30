@@ -13,7 +13,6 @@ import {
   parseAstGrepPack,
   parseGhaWorkspacePolicy,
   parseGitleaksDirectoryScan,
-  parseHttpOrigin,
   parseLinkSkill,
   parseRequireUpToDate,
   parseRunnerPortPolicy,
@@ -28,27 +27,18 @@ export type ParsedCli =
   | { kind: 'with-host-lock'; args: string[] }
   | { kind: 'host-storage'; args: string[] }
   | { kind: 'script'; command: ScriptCommand; args: string[] }
-  | { kind: 'pnpm-install'; args: string[] }
-  | { kind: 'vitest-blob-manifest'; args: string[] }
-  | { kind: 'vitest-report-attempt'; args: string[] }
-  | { kind: 'prepare-vitest-reports'; args: string[] }
   | { kind: 'nuget-central-version'; args: string[] }
   | { kind: 'verify-workflow-secrets'; args: string[] }
   | { kind: 'runner-policy'; args: string[] }
   | { kind: 'dead-code'; args: string[] }
-  | { kind: 'swift-semantic-equal'; args: string[] }
-  | { kind: 'http-origin'; field: string; value: string }
   | { kind: 'link-skill'; name: string; sourceRoot: string; targetRoot: string }
-  | { kind: 'hook'; args: string[] }
   | { kind: 'worktree'; args: string[] }
-  | { kind: 'transient-retry'; args: string[] }
   | { kind: 'cloc'; args: string[] }
   | { kind: 'coverage-scope-check'; args: string[] }
   | { kind: 'trivy-policy'; args: string[] }
   | { kind: 'docker-image-mirror'; args: string[] }
   | { kind: 'workspace-registry-check'; args: string[] }
   | { kind: 'storybook-browser-runner'; args: string[] }
-  | { kind: 'tmux'; args: string[] }
   | { kind: 'require-up-to-date'; remote: string; branch: string }
   | { kind: 'fresh-base'; remote?: string; branch?: string; skipFetch: boolean }
   | { kind: 'gitleaks-directory-scan'; config: string; directory?: string }
@@ -69,45 +59,27 @@ export type ScriptCommand =
   | 'gha-output'
   | 'gha-needs-results'
   | 'download-with-diagnostics'
-  | 'download-optional-run-artifacts'
-  | 'host-pressure-diagnostics'
   | 'allocate-browser-safe-ports'
-  | 'diagnose-port-collision'
   | 'prepare-trivy-db'
-  | 'check-cache-size'
   | 'make-shard-matrix'
-  | 'load-runner-env'
-  | 'clean-workspace'
   | 'install-github-release'
   | 'run-with-timeout'
   | 'lint-links'
   | 'wait-for-apt-locks'
-  | 'install-playwright-chromium-arm64'
   | 'ghcr-package-retention'
-  | 'harness-admission-lane'
-  | 'gha-collaborator-trust'
 
 const SCRIPT_COMMANDS = new Set<ScriptCommand>([
   'gha-output',
   'gha-needs-results',
   'download-with-diagnostics',
-  'download-optional-run-artifacts',
-  'host-pressure-diagnostics',
   'allocate-browser-safe-ports',
-  'diagnose-port-collision',
   'prepare-trivy-db',
-  'check-cache-size',
   'make-shard-matrix',
-  'load-runner-env',
-  'clean-workspace',
   'install-github-release',
   'run-with-timeout',
   'lint-links',
   'wait-for-apt-locks',
-  'install-playwright-chromium-arm64',
   'ghcr-package-retention',
-  'harness-admission-lane',
-  'gha-collaborator-trust',
 ])
 
 export function parseCli(argv: readonly string[]): ParsedCli {
@@ -122,7 +94,6 @@ export function parseCli(argv: readonly string[]): ParsedCli {
   if (forwarded) return forwarded
   if (command === 'runner-port-policy') return parseRunnerPortPolicy(rest)
   if (command === 'gha-runtime-audit') return parseGhaRuntimeAudit(rest)
-  if (command === 'http-origin') return parseHttpOrigin(rest)
   if (command === 'link-skill') return parseLinkSkill(rest)
   if (command === 'require-up-to-date') return parseRequireUpToDate(rest)
   if (command === 'fresh-base') return parseFreshBase(rest)

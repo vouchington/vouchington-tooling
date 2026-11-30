@@ -41,43 +41,21 @@ vouchington gha-workspace-policy
 vouchington gha-output name
 vouchington gha-needs-results
 vouchington download-with-diagnostics <url> <destination>
-vouchington download-optional-run-artifacts --pattern 'coverage-*' --dir ./coverage-fallback
-vouchington download-optional-run-artifacts --name coverage-tooling --name coverage-web --dir ./coverage-fallback
-vouchington host-pressure-diagnostics
 vouchington allocate-browser-safe-ports 2 --policy ./policy.json --forbidden-ports ./ports.json
-vouchington diagnose-port-collision --ports "2200 2216"
 vouchington prepare-trivy-db
 vouchington gha-artifacts-cleanup run --run-id 123 --keep-pattern 'plan-*' --delete-pattern 'coverage-*'
 vouchington agent-issue-labels labels-from-paths --labeler .github/labeler.yml src/a.ts
 vouchington agent-issue-labels ensure-labels --policy-file labels.json --repo owner/name bug
-vouchington http-origin --field cdn_origin https://images.example.com
-vouchington vitest-blob-manifest <suite> [reports-directory]
-vouchington vitest-report-attempt write <directory> <suite>
-vouchington vitest-report-attempt read <root>
-vouchington prepare-vitest-reports [primary-directory] [fallback-directory] [output-directory]
-vouchington pnpm-install --runner-lifecycle persistent --install-scripts true
-vouchington check-cache-size /tmp/cache 1048576 node-modules
 vouchington make-shard-matrix 4
-vouchington load-runner-env
-vouchington clean-workspace
 vouchington install-github-release --repo lycheeverse/lychee --version 0.24.2 --asset 'lychee-{platform}.tar.gz' --bin lychee
 vouchington run-with-timeout 120 10 docker push example
 vouchington lint-links --offline
 vouchington wait-for-apt-locks
-vouchington install-playwright-chromium-arm64
 vouchington ghcr-package-retention example%2Fapi
-vouchington harness-admission-lane 4
-echo '[{"login":"octocat","type":"User"}]' | vouchington gha-collaborator-trust owner/repo --allow-bot github-actions[bot]
 vouchington nuget-central-version trusted.props candidate.props metadata.json out.props
 vouchington verify-workflow-secrets --repo owner/name --inventory .github/workflows/workflow-secrets-inventory.mts
 vouchington runner-policy --config .github/runner-policy.json --root .github/workflows
-vouchington tmux up --config tmux.json --no-attach
-vouchington tmux name my-topic
-vouchington tmux read-title
-vouchington tmux agent-reminder session-start
-vouchington tmux post-tool < hook-payload.json
 vouchington dead-code --baseline dead-code-baseline.json --config .jscpd.json --update
-vouchington swift-semantic-equal BASE HEAD App.swift
 ```
 
 ### Running `allocate-browser-safe-ports` without an install
@@ -118,38 +96,6 @@ Packages come from the arguments, or from `GHCR_PACKAGES` (space separated) when
   idle for `GHCR_UNMERGED_MIN_AGE_DAYS` (7) days, and attestation/platform attachments that
   outlive every surviving image. A package that does not exist (HTTP 404) is skipped. This mode
   is a dry run unless `--apply` is passed.
-
-For persistent `pnpm-install`, v5 metadata tracks structural inputs separately from the
-`--install-scripts` policy. A warm scripts-enabled tree can therefore toggle
-`true → false → true` without forced reconciliation; a tree first installed with scripts disabled
-uses two script-suppressed verification installs followed by `pnpm rebuild --pending --recursive`.
-Before rebuilding, duplicate pending IDs are collapsed. After rebuilding, IDs proven absent from
-the current workspace and installed virtual-store lockfiles are reported and removed; live
-dependency and workspace-importer IDs are retained. Any residual ID after the generic rebuild remains a reported hard failure. An isolated native-binary
-mismatch uses one strict forced install only when structural provenance
-matches, workspace links are valid, and pnpm records empty `ignoredBuilds` and `pendingBuilds` ledgers;
-otherwise it retains the two script-free reconciliation passes. Native and workspace-link health
-are verified before its metadata stamp is refreshed.
-The command emits a structured non-secret provenance diagnostic identifying changed structural
-categories, the last script policy, script capability, and native-binary health.
-
-`download-optional-run-artifacts` uses the current Actions run and host. Pattern mode discovers
-non-expired artifacts across the run, keeps the first result for each name (matching `gh run
-download`), and extracts each selected name into its own directory. Ordinary absence is reported as
-`availability=unavailable`. Artifact listing retries up to three times with bounded backoff;
-exhausted transport errors, invalid names, and cancellation remain hard failures.
-
-Name mode takes one or more `--name <artifact>` flags (mutually exclusive with `--pattern`), lists
-the run's artifacts once, and extracts every requested name that is present into `<dir>/<name>`.
-Names are matched literally, in request order, with repeats downloaded once; empty names, `.`, `..`,
-and names containing `/`, `\`, or a line break are rejected before anything is listed. Requested
-names absent from the run are expected (callers pass a superset such as retry-attempt variants) and
-are skipped with a single bounded `::notice::` (the absent count, the first three names, then
-`and N more`) and never one line per name. `availability=available` means at least one requested
-artifact was downloaded; `availability=unavailable` (exit 0) means none was
-present. A present artifact whose download fails is a hard failure: the helper stops at the first
-one, prints `download failed artifact=<name> exit=<n>`, exits non-zero (a downloader exit of 3 is
-reported as 1 so it cannot be mistaken for absence), and writes no `availability` output.
 
 `require-up-to-date` fetches the requested remote branch and fails unless its fetched tip is an
 ancestor of `HEAD`. `fresh-base` refreshes `<remote>/<branch>` (default `origin/main`, 8 s fetch timeout, `--skip-fetch`
@@ -226,25 +172,6 @@ outputs. `--pre` runs after fetch and before the branch switch; `--post` runs af
 The script also deletes `.cache` directories and the direct `.cache`, `.vite`, and `.vitest`
 directories inside `node_modules`. It needs `flock` or `lockf` and holds
 `.local/reset-worktree.lock` for the run.
-
-## Rerunning known-transient workflow failures
-
-`vouchington transient-retry --rules <module> [--repo owner/name] [--token-env NAME] [--dry-run]
-<run-id>` fetches a failed GitHub Actions run, evaluates the rules your module exports, and runs
-`gh run rerun` only when a rule asks for a rerun. The engine ships no rules: the module exports
-`rules` (an array of `WorkflowRetryRule`) and optionally `limits`. It exits 0 when a rerun was
-requested (or would be, with `--dry-run`), 2 when none is warranted, and 1 on error. The repository
-comes from `--repo`, `GITHUB_REPOSITORY`, or the checkout; `--token-env` names the variable that
-holds the token, which is passed to `gh` as `GH_TOKEN`.
-
-Rules receive a `WorkflowRunContext`: job names, conclusions and steps, plus failed-job logs and
-annotations that are fetched only when a rule reads them. Logs may contain secrets, so they are
-streamed and never buffered whole: each job keeps a head window and a tail window
-(`limits.headBytes`, `limits.tailBytes`), reading stops at `limits.maxReadBytes`, and the run keeps
-at most `limits.totalBytes` in all. A log that cannot be read is reported through
-`failedJobLogFetchFailures` with empty text. Only job names and the decision are printed. The same
-pieces are exported from `vouchington-tooling/transient-retry` (`rerunKnownTransient`,
-`buildWorkflowRunContext`, `createGhApi`).
 
 ## Counting lines of code
 
@@ -426,7 +353,7 @@ both return violation strings.
 [--env-prefix <PREFIX>] [--progress-prefix <text>] [-- <argv>...]` runs the Storybook Vitest browser
 project under a watchdog. It spawns `<cmd>` (default `pnpm`) in its own process group with `<argv>`
 (default `exec vitest run --project <name>`) plus the coverage args (default `--coverage`, dropped
-when `<PREFIX>_COVERAGE=0`), supervised by `browser-session-runner`. Arguments after `--` replace the
+when `<PREFIX>_COVERAGE=0`), supervised by a process-group session runner. Arguments after `--` replace the
 default argv and may begin with a dash; flag values that begin with a dash use `--flag=value`.
 
 The runner keeps a Vite optimizer cache: a persistent one in CI (`.cache/vite/storybook-browser`, or
@@ -525,27 +452,15 @@ import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-
 import { splitSqlStatements, stripSqlComments } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
-  readVitestReportAttempts,
-  writeVitestBlobManifest,
-} from 'vouchington-tooling/vitest-blob-manifest'
-import { prepareVitestReports } from 'vouchington-tooling/vitest-reports'
-import { runInstallLifecycle, validateReleaseAgePolicy } from 'vouchington-tooling/pnpm-install'
-import {
   buildSharedContext,
   installFakeGit,
   runNamedChecks,
 } from 'vouchington-tooling/shared-context'
-import { createSourceModuleGraph } from 'vouchington-tooling/source-module-graph'
-import {
-  decodeSelectedFiles,
-  writeSelectedFilesOutput,
-} from 'vouchington-tooling/gha-selected-files'
 import { createArtifactClassifier, runCleanup } from 'vouchington-tooling/gha-artifacts-cleanup'
 import { ensureLabels, labelsFromPaths, runBatchCli } from 'vouchington-tooling/agent-issue-labels'
 // Batch issue preflight (read-only): `await runBatchCli({ allowedRepos: ['owner/name'] })` runs
 // `preflight --session-dir <dir> --repo owner/name` against <dir>/manifest.json, writes
 // <dir>/preflight-report.json, and sets the exit code; `labelerPath` defaults to .github/labeler.yml.
-import { validateOptionalHttpOrigin } from 'vouchington-tooling/http-origin'
 // Replay recorded raw `.http` responses through an SDK `fetch` or AWS SDK v3 `requestHandler`:
 // const replay = createProviderReplay({ chunkBytes: 3 })
 // replay.respondWith(loadRecordedResponse('ok.http', { fixtureRoot: new URL('./fixtures/', import.meta.url) }))
@@ -555,17 +470,10 @@ import {
   createProviderReplay,
   loadRecordedResponse,
 } from 'vouchington-tooling/provider-replay'
-import { boundPendingLine, splitCompleteLines } from 'vouchington-tooling/process-line-buffer'
-import {
-  isProcessGroupAlive,
-  runBrowserSession,
-  waitForProcessGroupExit,
-} from 'vouchington-tooling/browser-session-runner'
 import {
   generateSchemaSnapshot,
   renderSchemaMarkdown,
 } from 'vouchington-tooling/pg-schema-snapshot'
-import { buildOpenApiDocument, writeOpenApi } from 'vouchington-tooling/openapi-document'
 import {
   extractResponseContracts,
   validateResponseContract,
@@ -575,9 +483,7 @@ import {
   validateFixtureContracts,
   writeGeneratedFiles,
 } from 'vouchington-tooling/api-fixtures'
-import { decide, deriveRetryAttempt } from 'vouchington-tooling/transient-retry'
 import { runStorybookBrowserTests } from 'vouchington-tooling/storybook-browser-runner'
-import { parseCsvRows, streamCsvRows } from 'vouchington-tooling/csv'
 import {
   extractLooseMarkdownTableRows,
   extractMarkdownTables,
@@ -597,22 +503,8 @@ import {
   checkAstGrepConfigParity,
   discoverAstGrepConfig,
 } from 'vouchington-tooling/ast-grep-config-parity'
-import { readResponseBody } from 'vouchington-tooling/http-body'
-import { runAstGrepRule } from 'vouchington-tooling/ast-grep-rule'
-import { parseReviewPayload, remapReviewComments } from 'vouchington-tooling/gha-review-payload'
-import { nextPageUrlFromLinkHeader } from 'vouchington-tooling/http-link-pagination'
-import {
-  cmdUpload,
-  discoverDownloadControl,
-  mintPrefixUploadControl,
-} from 'vouchington-tooling/coverage-transport'
-import { pruneDeployedRuntimeDeps } from 'vouchington-tooling/pnpm-deploy'
-import { parseDockerfileRuntimeImages } from 'vouchington-tooling/dockerfile-parse'
 import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { runCiLocal } from 'vouchington-tooling/ci-local'
-import { rateLimitDelay } from 'vouchington-tooling/gha-rate-limit'
-import { parseCheckpoint } from 'vouchington-tooling/gha-pr-checkpoint'
-import { checkWorkspaceGatesPolicy } from 'vouchington-tooling/workspace-gates'
 import {
   collectPnpmLicenseReport,
   evaluatePnpmLicenseReport,
@@ -627,9 +519,7 @@ import { astGrepPackPaths } from 'vouchington-tooling/ast-grep-pack'
 import { validateNugetUpdate } from 'vouchington-tooling/nuget-central-version'
 import { runVerifyWorkflowSecretsCli } from 'vouchington-tooling/workflow-secrets-drift'
 import { evaluateRunnerPolicy } from 'vouchington-tooling/runner-policy'
-import { launchSession, loadTmuxConfig } from 'vouchington-tooling/tmux'
 import { runDeadCodeGate } from 'vouchington-tooling/dead-code'
-import { normalizeSwiftSource } from 'vouchington-tooling/swift-semantic-equal'
 import { parseUniqueSwiftBinaryTargetChecksum } from 'vouchington-tooling/swift-source-offset'
 import { validateResolvedPinDelta } from 'vouchington-tooling/swift-resolved-pin-delta'
 import {
@@ -644,30 +534,7 @@ import {
   shellScriptViolations,
   workflowYamlViolations,
 } from 'vouchington-tooling/gh-api-shell-quoting'
-import { tokenizeShellWords } from 'vouchington-tooling/shell-parse'
 ```
-
-`vouchington-tooling/shell-parse` splits shell text into words, heredocs, redirections, and command prefixes. Callers pass the text. The parser does not decide which commands are allowed. `stripQuotedShellText` and `commandsToInspect*` do not scan `$(...)` substitutions in the command text: call `extractShellCommandSubstitutions` and inspect each result too.
-
-`gitInvocations(command)` returns each `git` run in command position (after `;`, `&&`, `||`, `|`, a newline, env assignments, or wrappers such as `env`, `sudo`, `xargs`, `timeout`, `nice`) as `{ globalOptions, configOverrides: [{ key, value }], subcommand, args }`. Global options (`-c`, `-C`, `--git-dir`, `--no-pager`, ...) are skipped to reach the subcommand, and `git` as an argument (`printf '%s' git`) is not an invocation. `overridesConfig(invocation, 'core.hooksPath')` checks the `-c` keys case-insensitively. Substitutions and `bash -c` scripts are not read; run it on each result of `extractShellCommandSubstitutions` and `extractShellCommandArguments`. Known best-effort limits: value options inside clustered short wrapper flags are not read, backtick bodies are not read, and a quoted redirection-looking word mid-argv can truncate `args`.
-
-`vouchington-tooling/command-policy` judges a tool call's shell command against a rule table the
-caller supplies. `evaluateCommandPolicy(payload, policy, { automationContext })` returns a
-`BlockDecision` or `null`. The `CommandPolicy` table holds typo paths, protected paths (blocked only
-in automation), command and git regex rules (`standardGitPatterns()` is an opt-in preset), and an
-optional `stack` section for `gh stack` workflow rules. Merge authority is generic: automation never
-merges, and one plain interactive `gh pr merge` yields a `confirm` disposition. Every path, reason,
-base branch, and guidance pointer is a parameter; the module has no repository-specific rules. The
-GitHub command parsing it uses (invocations, options, command position and working directory,
-checkout owners) is exported too.
-
-`vouchington hook pre-tool-use|post-tool-use --harness claude|codex|cursor|grok --policy <module>`
-runs that engine as a harness hook. Register it in each harness's hook configuration with the
-repository's own policy module, which default-exports a `HookPolicy` (`defineHookPolicy`): a
-`command` rule table, post-tool-use `checkers`, an optional `reminder`, and an optional `onPayload`
-callback (for example to persist the harness session id). `pre-tool-use` exits 2 to block, including
-when the module cannot load; `post-tool-use` is advisory and always exits 0, folding checker warnings
-and the reminder into one `additionalContext`. `--root` defaults to the working directory. `--automation-env NAME` (repeatable) names an extra environment variable that marks the run unattended when it is set and not empty, `0`, or `false`; CI markers and `claude -p` always count. Register `post-tool-use` with an edit-only matcher (for example `Edit|Write|apply_patch`): the command treats every `file_path` it sees as an edit, and it emits the Claude/Codex `hookSpecificOutput` shape for Claude and Codex. Grok ignores stdout for passive events and its hooks contract documents no other channel for PostToolUse text (https://docs.x.ai/build/features/hooks#the-script-contract), so with `--harness grok` (or a Grok environment marker) it prints nothing. `pre-tool-use` also checks commands inside `$(...)` and backtick substitutions within double quotes, one level deep and best effort; single-quoted text and plain quoted arguments stay ignored.
 
 `vouchington-tooling/gh-cli` also parses pull request body references.
 `parseClosingIssueReferences` finds GitHub closing keywords (`close`/`closes`/`closed`,
@@ -873,9 +740,6 @@ audit finishes, when the process receives SIGINT, SIGTERM, or SIGHUP, and on the
 previous process died first, including SIGKILL. Each workspace records its owner's PID so a later
 audit can delete directories whose owner is gone.
 
-The artifact, review-payload, HTTP body, and pagination APIs validate untrusted inputs at their
-boundaries.
-
 `vitest-diagnostics` reads Node diagnostic report JSON from a caller-selected directory. It sorts
 filenames, tolerates partial files, returns only a bounded field allowlist, and never emits raw
 native frame symbols. Both structured reads and text rendering have hard report-count limits.
@@ -1009,19 +873,6 @@ and stderr lists each skipped test's title path and `file:line`. Every test whos
 is `skipped` counts, including `test.fixme`, `test.skip`, and runtime `test.skip()`, because
 Playwright reports all of them as `skipped`. A run that already failed keeps its status.
 
-`browser-session-runner` supervises caller-created browser-test processes. Callers supply command
-construction, line classification, retry/outcome policy, and budgets; the library owns process-group
-termination, output line buffering, shared deadlines, progress watchdogs, diagnostics, and parent signals.
-The returned process must identify a dedicated process group, such as a child spawned with
-`detached: true`; its `processGroupId` is signalled without assuming the child PID is a group ID.
-Stall exits use the caller's `classifyExit` policy, while parent signals and shared-deadline expiration
-are terminal. Output is decoded independently per stream; unfinished lines are classified at close and
-`diagnosticTailBytes` retains a UTF-8-safe tail no larger than its byte budget.
-The runner uses monotonic elapsed time, rejects timer budgets above Node's maximum delay, and waits for
-the dedicated process group to exit after the direct child closes so descendants cannot overlap a retry.
-`isProcessGroupAlive` and `waitForProcessGroupExit` are also available when callers need the same
-process-group probe and bounded-drain semantics outside a browser session.
-
 `listenOnLoopbackEphemeralPort(server, options?)` from `runner-port-policy` binds an ephemeral port
 outside the reserved runner range on IPv6 loopback (`::1`) and falls back to `127.0.0.1` only when the
 host reports `EAFNOSUPPORT` (for example a kernel booted with `ipv6.disable=1`). Any other bind error is
@@ -1084,25 +935,6 @@ it does not load instructions or execute a workflow. It rejects missing or unsaf
 outside either root, and existing non-matching destinations. `targetRoot` must already exist as a
 physical directory path: symlinked target roots or ancestors are rejected. When `sourceRoot`
 contains a `manifest.json`, linking validates that inventory and links its declared prerequisites.
-
-## Basic Auth exemption facts
-
-`vouchington-tooling/basic-auth-doc-sync` extracts literal exemption collections from
-TypeScript and route rows from Markdown. Callers configure declaration names and
-runbook headings, then compare the returned data using their own route policy.
-See the [API contract](docs/basic-auth-doc-sync.md).
-
-## TypeScript source graph
-
-`vouchington-tooling/source-module-graph` exports `createSourceModuleGraph`. It accepts the
-`modules` report from released no-mistakes
-`analyzeTypeScriptModules({ root, files })`, plus the caller's root, ordered source extensions,
-aliases, and file inventory. It resolves local imports and reexport owners without reading or
-parsing source again. `runtimeImports(file)` uses binding references rather than declaration
-presence, and `reachableFrom(entrypoints, { runtimeOnly: true })` follows used runtime imports,
-reexports, and literal dynamic/require loads. Missing or incomplete facts for a reached file
-throw; external specifiers resolve to `null`. The default file inventory limit is 10,000
-files and can be reduced with `maxFiles`.
 
 ## Story coverage
 
@@ -1191,41 +1023,6 @@ The check preserves the existing nested SELECT/CTE, equality, inner-join, and co
 heuristics. It rejects weakened OR/NOT/boolean/CASE predicates and non-filtering left joins. Every
 recognized live source reader must be protected. Unparseable SQL fragments are skipped; malformed
 source returns false. These are bounded syntactic heuristics, not a general SQL safety proof.
-
-## tmux dev sessions
-
-`vouchington tmux up --config <file>` starts the windows named in a JSON config inside one tmux
-session per worktree (`<sessionPrefix>d<hash of the worktree path>`), reuses a running session,
-and respawns dead windows. The config holds everything product-specific:
-
-```json
-{
-  "sessionPrefix": "dev-",
-  "readyMarker": "ready",
-  "launcherPidVar": "TMUX_LAUNCHER_PID",
-  "env": { "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4318" },
-  "summary": ["Web: http://localhost:3000"],
-  "windows": [
-    {
-      "name": "web",
-      "cwd": "web",
-      "command": "pnpm run dev",
-      "env": { "OTEL_SERVICE_NAME": "web" }
-    },
-    { "name": "api", "command": "node --watch api.mts" }
-  ]
-}
-```
-
-Windows run through `bash -lc '<command>; read'` (`"keepOpen": false` drops the `; read`).
-`--verbose` sets `TMUX_LOG_LEVEL=info` (default `error`) in every window. The tmux binary comes
-from `TMUX_TARGET_BIN`, the worktree from `TMUX_TARGET_ROOT` (default: current directory).
-
-`tmux name`, `tmux read-title` and `tmux agent-reminder` verify that the pane (from
-`--socket/--pane/--worktree` or `AGENT_TMUX_SOCKET/PANE/WORKTREE`) belongs to the worktree before
-touching it. `tmux post-tool` reads an agent post-tool hook payload on stdin and prints a rename
-reminder at plan, PR, push and reset checkpoints; reminders name `TMUX_NAME_COMMAND` (default
-`vouchington tmux name`).
 
 ## Worker query profiles
 

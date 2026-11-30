@@ -4,7 +4,7 @@ import { readCommandPrefix, withoutRedirections } from './shell-command-wrappers
 import { tokenizeShellWordsDetailed } from './shell-tokenizer.mts'
 
 /** One `-c key=value` (or `--config-env=key=ENVVAR`, whose value is the variable name). */
-export type GitConfigOverride = { key: string; value: string }
+type GitConfigOverride = { key: string; value: string }
 
 export type GitInvocation = {
   /** Subcommand arguments, unquoted, up to the end of the command segment. */
