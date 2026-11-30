@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { GitHubBodyLengthValidation } from './index.mts'
 import {
   EphemeralListenerAttemptsExhaustedError,
   MissingSqlAstParserError,
@@ -30,21 +29,11 @@ import {
   gitleaksDirectoryScanArguments,
   classifyFreshBase,
   requireUpToDate,
-  buildGhPrCreateArgs,
-  createPullRequest,
-  DiffCommandError,
-  processDiffCommand,
-  HeadNotPushedError,
-  HeadOutOfDateError,
   runGh,
   runGit,
   ghSpawnEnv,
-  GITHUB_BODY_MAX_CHARACTERS,
-  validateGitHubBodyLength,
   parseClosingIssueReferences,
   parseNonClosingRefs,
-  countDiffLineChanges,
-  exceedsLargeDiffThreshold,
   evaluatePnpmLicenseReport,
 } from './index.mts'
 
@@ -88,27 +77,8 @@ describe('package exports', () => {
     expect(typeof runGh).toBe('function')
     expect(typeof runGit).toBe('function')
     expect(ghSpawnEnv({ CLICOLOR_FORCE: '1', A: '1' })).toEqual({ A: '1' })
-    expect(buildGhPrCreateArgs({ title: 't', bodyFile: 'body.md', head: 'x' })).toContain('--head')
-    expect(typeof createPullRequest).toBe('function')
-    expect(new DiffCommandError({ executable: 'git', args: [] }, { stderr: '' }).name).toBe(
-      'DiffCommandError',
-    )
-    expect(typeof processDiffCommand).toBe('function')
     expect(parseClosingIssueReferences('Closes #1')).toHaveLength(1)
     expect(parseNonClosingRefs('Refs #1')).toEqual(new Set(['#1']))
-    expect(
-      exceedsLargeDiffThreshold(countDiffLineChanges('+a'), { addedLines: 0, deletedLines: 0 }),
-    ).toBe(true)
     expect(typeof evaluatePnpmLicenseReport).toBe('function')
-    expect(new HeadNotPushedError('x', 'origin').name).toBe('HeadNotPushedError')
-    expect(new HeadOutOfDateError('x', 'origin').name).toBe('HeadOutOfDateError')
-    const bodyLength: GitHubBodyLengthValidation = validateGitHubBodyLength('😀')
-    expect(GITHUB_BODY_MAX_CHARACTERS).toBe(65_536)
-    expect(bodyLength).toEqual({
-      ok: true,
-      characterCount: 1,
-      utf8ByteCount: 4,
-      maxCharacterCount: GITHUB_BODY_MAX_CHARACTERS,
-    })
   })
 })

@@ -38,10 +38,6 @@ export function parseClosingIssueReferences(body: string): ClosingIssueReference
   return refs
 }
 
-export function hasClosingIssueReference(body: string): boolean {
-  return parseClosingIssueReferences(body).length > 0
-}
-
 /** `#N` for a same-repository reference, otherwise lowercased `owner/repo#N`. */
 export function formatReferenceKey(ref: {
   number: number

@@ -60,7 +60,6 @@ export default defineConfig({
         'packages/*/src/gh-cli/index.mts',
         'packages/*/src/agent-issue-labels/index.mts',
         'packages/*/src/fresh-base/index.mts',
-        'packages/*/src/pull-request-diff/index.mts',
         'packages/*/src/pr-description/index.mts',
         'packages/*/src/**/*-types.mts',
         'packages/*/src/scc-complexity/repo-cli.mts',

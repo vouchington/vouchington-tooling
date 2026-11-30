@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  formatReferenceKey,
-  hasClosingIssueReference,
-  parseClosingIssueReferences,
-} from './closing-refs.mts'
+import { formatReferenceKey, parseClosingIssueReferences } from './closing-refs.mts'
 import { parseNonClosingRefs } from './non-closing-refs.mts'
 
 describe('parseClosingIssueReferences', () => {
@@ -61,14 +57,6 @@ describe('parseClosingIssueReferences', () => {
     expect(parseClosingIssueReferences('Closes #0\nFixes https://github.com/a/b/issues/0')).toEqual(
       [],
     )
-    expect(hasClosingIssueReference('Closes #0')).toBe(false)
-  })
-})
-
-describe('hasClosingIssueReference', () => {
-  it('reports whether any closing reference exists', () => {
-    expect(hasClosingIssueReference('Closes #1')).toBe(true)
-    expect(hasClosingIssueReference('Refs #1')).toBe(false)
   })
 })
 
