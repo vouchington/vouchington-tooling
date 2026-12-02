@@ -280,9 +280,11 @@ describe('concurrency broker and trace proxy', () => {
     })
     cleanups.push(() => closeServer(brokerServer))
     const brokerOrigin = await listenOnFetchSafeLoopback(brokerServer)
+    // Long enough for the first acquisition on a loaded runner; the second caller still waits it out.
+    const acquireTimeoutMs = 250
     const strictLimiter = createCrossProcessConcurrencyLimiter(brokerOrigin, {
       path: '/slot',
-      timeoutMs: 40,
+      timeoutMs: acquireTimeoutMs,
     })
 
     let inFlight = 0
@@ -309,7 +311,8 @@ describe('concurrency broker and trace proxy', () => {
           return 'second'
         }),
       ).rejects.toMatchObject({ name: 'TimeoutError' })
-      // Even after 80ms (> 40ms acquisition timeout), a third caller still waits for first to finish.
+      // First has now held the lease past the acquisition timeout without being cut off, and a third
+      // caller still waits for it to finish.
       await new Promise<void>((resolve) => setTimeout(resolve, 60))
       const longWaitLimiter = createCrossProcessConcurrencyLimiter(brokerOrigin, {
         path: '/slot',

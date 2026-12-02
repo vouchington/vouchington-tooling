@@ -154,22 +154,30 @@ ${listing}
     expect(missing.stdout).toContain('no such package, skipping')
   })
 
-  it('stops deleting once GHCR_DELETE_BUDGET_SECONDS have passed and validates it', () => {
-    const result = runRetention(
-      ['pkg'],
-      { KEEP_MIN: '0', GHCR_DELETE_BUDGET_SECONDS: '1' },
-      `
-if [[ "$*" == *"--method DELETE"* ]]; then sleep 1; exit 0; fi
+  // Bash's SECONDS counts whole seconds, so it can reach 1 a few milliseconds after the script
+  // starts. A 2s budget leaves the first delete at least 1s; that delete's 2s sleep then spends it.
+  it(
+    'stops deleting once GHCR_DELETE_BUDGET_SECONDS have passed and validates it',
+    { timeout: 15_000 },
+    () => {
+      const result = runRetention(
+        ['pkg'],
+        { KEEP_MIN: '0', GHCR_DELETE_BUDGET_SECONDS: '2' },
+        `
+if [[ "$*" == *"--method DELETE"* ]]; then sleep 2; exit 0; fi
 ${listing}
 `,
-    )
-    expect(result.status).toBe(0)
-    expect(result.stdout).toContain('delete: version 1')
-    expect(result.stdout).not.toContain('version 2')
-    expect(result.stdout).toContain('Deleted 1 version(s); 0 failed.')
-    expect(result.stdout).toContain('::notice::Stopped deleting after GHCR_DELETE_BUDGET_SECONDS=1')
-    const invalid = runRetention(['pkg'], { GHCR_DELETE_BUDGET_SECONDS: 'soon' }, 'exit 99')
-    expect(invalid.status).toBe(2)
-    expect(invalid.stderr).toContain('GHCR_DELETE_BUDGET_SECONDS must be a non-negative integer')
-  })
+      )
+      expect(result.status).toBe(0)
+      expect(result.stdout).toContain('delete: version 1')
+      expect(result.stdout).not.toContain('version 2')
+      expect(result.stdout).toContain('Deleted 1 version(s); 0 failed.')
+      expect(result.stdout).toContain(
+        '::notice::Stopped deleting after GHCR_DELETE_BUDGET_SECONDS=2',
+      )
+      const invalid = runRetention(['pkg'], { GHCR_DELETE_BUDGET_SECONDS: 'soon' }, 'exit 99')
+      expect(invalid.status).toBe(2)
+      expect(invalid.stderr).toContain('GHCR_DELETE_BUDGET_SECONDS must be a non-negative integer')
+    },
+  )
 })
