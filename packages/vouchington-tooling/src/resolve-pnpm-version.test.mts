@@ -26,8 +26,16 @@ function run(env: Record<string, string>) {
   })
 }
 
-async function resolveFrom(packument: unknown, status = 200) {
+// Answers each request with the next status in `statuses`, repeating the last one.
+async function resolveFrom(
+  packument: unknown,
+  statuses: readonly number[] = [200],
+  env: Record<string, string> = {},
+) {
+  let requests = 0
   const server = createServer((_request, response) => {
+    const status = statuses[Math.min(requests, statuses.length - 1)] ?? 200
+    requests++
     response.writeHead(status, { 'content-type': 'application/json' })
     response.end(JSON.stringify(packument))
   })
@@ -37,6 +45,8 @@ async function resolveFrom(packument: unknown, status = 200) {
   const result = await run({
     PNPM_REGISTRY_URL: `http://127.0.0.1:${port}/pnpm`,
     GITHUB_OUTPUT: output,
+    RESOLVE_PNPM_BACKOFF_MS: '0',
+    ...env,
   })
   server.close()
   let written = ''
@@ -45,7 +55,7 @@ async function resolveFrom(packument: unknown, status = 200) {
   } catch {
     written = ''
   }
-  return { ...result, written }
+  return { ...result, written, requests }
 }
 
 describe('resolve-pnpm-version action', () => {
@@ -96,18 +106,68 @@ describe('resolve-pnpm-version action', () => {
     expect(result.written).toBe('')
   })
 
-  it('fails on a registry error without retrying', async () => {
-    const result = await resolveFrom({}, 503)
-    expect(result.code).toBe(1)
-    expect(result.stderr).toContain('responded 503')
+  const qualifying = { versions: { '12.1.0': {} }, time: { '12.1.0': hoursAgo(200) } }
+
+  it('retries a 5xx or 429 response and resolves once the registry recovers', async () => {
+    const result = await resolveFrom(qualifying, [503, 429, 200])
+    expect(result.code).toBe(0)
+    expect(result.requests).toBe(3)
+    expect(result.written).toBe('version=12.1.0\n')
+    expect(result.stdout).toContain('(attempt 1/3): ')
+    expect(result.stdout).toContain('HTTP 503, retrying in 0s')
+    expect(result.stdout).toContain('HTTP 429, retrying in 0s')
   })
 
-  it('fails when the registry is unreachable', () => {
+  it('fails after three attempts when the registry keeps failing', async () => {
+    const result = await resolveFrom(qualifying, [503])
+    expect(result.code).toBe(1)
+    expect(result.requests).toBe(3)
+    expect(result.stderr).toContain('(attempt 3/3): ')
+    expect(result.stderr).toContain('responded 503')
+    expect(result.written).toBe('')
+  })
+
+  it('fails at once on a response that is not transient', async () => {
+    const result = await resolveFrom(qualifying, [404])
+    expect(result.code).toBe(1)
+    expect(result.requests).toBe(1)
+    expect(result.stderr).toContain('(attempt 1/3): ')
+    expect(result.stderr).toContain('responded 404')
+  })
+
+  it('makes no request once the setup-node-pnpm deadline has passed', async () => {
+    const result = await resolveFrom(qualifying, [200], {
+      SETUP_NODE_PNPM_DEADLINE_SECONDS: '5',
+      SETUP_NODE_PNPM_STARTED_MS: String(Date.now() - 10_000),
+    })
+    expect(result.code).toBe(1)
+    expect(result.requests).toBe(0)
+    expect(result.stderr).toContain('deadline 5s exceeded during pnpm version lookup')
+  })
+
+  it('stops retrying when the wait would pass the setup-node-pnpm deadline', async () => {
+    const result = await resolveFrom(qualifying, [503], {
+      SETUP_NODE_PNPM_DEADLINE_SECONDS: '60',
+      RESOLVE_PNPM_BACKOFF_MS: '120000',
+    })
+    expect(result.code).toBe(1)
+    expect(result.requests).toBe(1)
+    expect(result.stderr).toContain('(attempt 1/3): ')
+    expect(result.stderr).toContain('deadline 60s exceeded during pnpm version lookup')
+  })
+
+  it('retries an unreachable registry, then fails', () => {
     const failed = spawnSync('node', [script], {
-      env: { ...process.env, PNPM_REGISTRY_URL: 'http://127.0.0.1:1/pnpm' },
+      env: {
+        ...process.env,
+        PNPM_REGISTRY_URL: 'http://127.0.0.1:1/pnpm',
+        RESOLVE_PNPM_BACKOFF_MS: '0',
+      },
       encoding: 'utf8',
     })
     expect(failed.status).toBe(1)
+    expect(failed.stdout).toContain('network error')
     expect(failed.stderr).toContain('Could not fetch')
+    expect(failed.stderr).toContain('(attempt 3/3): ')
   })
 })

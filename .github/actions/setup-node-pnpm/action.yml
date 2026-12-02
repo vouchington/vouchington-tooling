@@ -56,6 +56,8 @@ runs:
     # The newest stable pnpm 12 release at least 7 days old; pnpm stays unpinned in the repo.
     - id: pnpm-version
       shell: bash
+      env:
+        SETUP_NODE_PNPM_DEADLINE_SECONDS: ${{ inputs.deadline-seconds }}
       run: node "$GITHUB_ACTION_PATH/../resolve-pnpm-version/resolve.mjs"
     # pnpm/setup has no wall-clock limit, so download-pnpm.mjs fetches the same native binary from
     # the npm registry (verified against its published sha512 integrity) under the remaining
