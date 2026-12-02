@@ -4,6 +4,7 @@
 import { appendFileSync } from 'node:fs'
 
 import { transientReason } from '../setup-node-pnpm/bounded-download.mjs'
+import { deadlineMessage, parseDeadline } from '../setup-node-pnpm/deadline.mjs'
 
 const ATTEMPTS = 3
 const ATTEMPT_TIMEOUT_MS = 30_000
@@ -19,8 +20,22 @@ function fail(message) {
   process.exit(1)
 }
 
+// Inside setup-node-pnpm, attempts and waits share the action's total deadline; standalone runs
+// (the variable unset) have none.
+let deadline
+try {
+  deadline = process.env.SETUP_NODE_PNPM_DEADLINE_SECONDS ? parseDeadline(process.env) : undefined
+} catch (error) {
+  fail(error.message)
+}
+const remainingMs = () => (deadline ? deadline.endMs - Date.now() : Infinity)
+const pastDeadline = () =>
+  fail(deadlineMessage(deadline.seconds, 'pnpm version lookup', new URL(registry).host))
+
 async function fetchPackument() {
-  const response = await fetch(registry, { signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS) })
+  const timeout = Math.min(ATTEMPT_TIMEOUT_MS, remainingMs())
+  if (timeout <= 0) pastDeadline()
+  const response = await fetch(registry, { signal: AbortSignal.timeout(timeout) })
   if (!response.ok) {
     throw Object.assign(new Error(`${registry} responded ${response.status}`), {
       status: response.status,
@@ -39,6 +54,10 @@ for (let attempt = 1; packument === undefined; attempt++) {
     const note = `Could not fetch ${registry} (attempt ${attempt}/${ATTEMPTS}): ${message}`
     if (reason === undefined || attempt === ATTEMPTS) fail(note)
     const wait = backoffMs * attempt
+    if (wait >= remainingMs()) {
+      console.error(`::error::${note}`)
+      pastDeadline()
+    }
     console.log(`::warning::${note}; ${reason}, retrying in ${wait / 1000}s`)
     await new Promise((done) => setTimeout(done, wait))
   }

@@ -27,7 +27,11 @@ function run(env: Record<string, string>) {
 }
 
 // Answers each request with the next status in `statuses`, repeating the last one.
-async function resolveFrom(packument: unknown, statuses: readonly number[] = [200]) {
+async function resolveFrom(
+  packument: unknown,
+  statuses: readonly number[] = [200],
+  env: Record<string, string> = {},
+) {
   let requests = 0
   const server = createServer((_request, response) => {
     const status = statuses[Math.min(requests, statuses.length - 1)] ?? 200
@@ -42,6 +46,7 @@ async function resolveFrom(packument: unknown, statuses: readonly number[] = [20
     PNPM_REGISTRY_URL: `http://127.0.0.1:${port}/pnpm`,
     GITHUB_OUTPUT: output,
     RESOLVE_PNPM_BACKOFF_MS: '0',
+    ...env,
   })
   server.close()
   let written = ''
@@ -128,6 +133,27 @@ describe('resolve-pnpm-version action', () => {
     expect(result.requests).toBe(1)
     expect(result.stderr).toContain('(attempt 1/3): ')
     expect(result.stderr).toContain('responded 404')
+  })
+
+  it('makes no request once the setup-node-pnpm deadline has passed', async () => {
+    const result = await resolveFrom(qualifying, [200], {
+      SETUP_NODE_PNPM_DEADLINE_SECONDS: '5',
+      SETUP_NODE_PNPM_STARTED_MS: String(Date.now() - 10_000),
+    })
+    expect(result.code).toBe(1)
+    expect(result.requests).toBe(0)
+    expect(result.stderr).toContain('deadline 5s exceeded during pnpm version lookup')
+  })
+
+  it('stops retrying when the wait would pass the setup-node-pnpm deadline', async () => {
+    const result = await resolveFrom(qualifying, [503], {
+      SETUP_NODE_PNPM_DEADLINE_SECONDS: '60',
+      RESOLVE_PNPM_BACKOFF_MS: '120000',
+    })
+    expect(result.code).toBe(1)
+    expect(result.requests).toBe(1)
+    expect(result.stderr).toContain('(attempt 1/3): ')
+    expect(result.stderr).toContain('deadline 60s exceeded during pnpm version lookup')
   })
 
   it('retries an unreachable registry, then fails', () => {
