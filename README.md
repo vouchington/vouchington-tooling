@@ -27,7 +27,8 @@ onto the same commits without creating GitHub Releases or publishing to npm.
 Pin these composite actions the same way as the others (full commit SHA, trailing `# vX.Y.Z`).
 
 - `setup-node-pnpm` runs `actions/setup-node` from `node-version-file` (default `.nvmrc`), then
-  `resolve-pnpm-version`, then `pnpm/setup` with the resolved `version`, `install: false`, and `node-version-file: false` (no retry), and runs a frozen install with no pnpm store
+  `resolve-pnpm-version` (which retries a timed-out lookup or a 408/429/5xx registry response),
+  then downloads that pnpm version's native binary, and runs a frozen install with no pnpm store
   cache. `install-scripts: 'false'` adds `--ignore-scripts`.
   The caller runs `actions/checkout` first.
 - `fetch-base-ref` fetches only the pull request base branch (`refs/remotes/origin/<base>`) and the
