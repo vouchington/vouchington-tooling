@@ -37,22 +37,18 @@ export function verifyPositivePlaywrightContract(
     custom: [
       async ({ custom, workerCustom }, use, info) => {
         const title: string = info.title
-        const workerValue: number = workerCustom
+        const _workerValue: number = workerCustom
         await info.attach('contract', { body: title, contentType: 'text/plain' })
         info.annotations.push({ type: 'contract', description: title })
-        const output: string = info.outputPath('contract.txt')
-        const retry: number = info.retry
-        void workerValue
-        void output
-        void retry
+        const _output: string = info.outputPath('contract.txt')
+        const _retry: number = info.retry
         await use(custom)
       },
       { scope: 'test', timeout: 1_000, title: 'existing test fixture', box: 'self' },
     ],
     workerCustom: [
       async ({ workerCustom }, use, workerInfo) => {
-        const index: number = workerInfo.workerIndex
-        void index
+        const _index: number = workerInfo.workerIndex
         await use(workerCustom)
       },
       { scope: 'worker', timeout: 1_000, title: 'existing worker fixture', box: true },
@@ -76,15 +72,12 @@ export function verifyPositivePlaywrightContract(
     ],
   })
   extended('positive', async ({ page, custom, workerCustom }) => {
-    const text: string = custom
-    const count: number = workerCustom
+    const _text: string = custom
+    const _count: number = workerCustom
     await page.title()
-    void text
-    void count
   })
   extended('details', { tag: '@probe' }, async ({ custom }) => {
-    const text: string = custom
-    void text
+    const _text: string = custom
   })
   extended.describe('suite', () => {})
   extended.describe(() => {})
@@ -93,63 +86,50 @@ export function verifyPositivePlaywrightContract(
   extended.describe.parallel('parallel', () => {})
   const twice = extended.extend<{ second: boolean }>({ second: true })
   twice('twice', async ({ custom, second, workerCustom }) => {
-    const text: string = custom
-    const flag: boolean = second
-    const count: number = workerCustom
-    void text
-    void flag
-    void count
+    const _text: string = custom
+    const _flag: boolean = second
+    const _count: number = workerCustom
   })
 
   subject.beforeEach(async ({ page }, info) => {
     await page.title()
-    const title: string = info.title
-    void title
+    const _title: string = info.title
   })
   subject.afterAll('cleanup', async ({ browserName }, info) => {
-    const name: string = browserName
-    const title: string = info.title
-    void name
-    void title
+    const _name: string = browserName
+    const _title: string = info.title
   })
   subject.extend({
     page: async ({ page }, use, info) => {
-      const title: string = info.title
+      const _title: string = info.title
       await use(page)
-      void title
     },
   })
   subject.only('focused', async ({ page }, info) => {
     await page.title()
-    const title: string = info.title
-    void title
+    const _title: string = info.title
   })
   subject.only('focused', { tag: '@probe' }, async ({ browserName: _browserName }, info) => {
-    const title: string = info.title
-    void title
+    const _title: string = info.title
   })
   subject.fail('expected failure', async ({ page }, info) => {
     await page.title()
-    const title: string = info.title
-    void title
+    const _title: string = info.title
   })
   subject.fail('expected failure', { tag: '@probe' }, async ({ page }, info) => {
     await page.title()
-    const title: string = info.title
-    void title
+    const _title: string = info.title
   })
   subject.fail(true, 'expected failure')
   subject.fail(({ browserName }) => browserName === 'chromium', 'conditional failure')
   subject.fail()
   subject.fail.only('focused failure', async ({ page }, info) => {
     await page.title()
-    const title: string = info.title
-    void title
+    const _title: string = info.title
   })
   subject.fail.only('focused failure', { tag: '@probe' }, async ({ page }, info) => {
     await page.title()
-    const title: string = info.title
-    void title
+    const _title: string = info.title
   })
 }
 
@@ -227,11 +207,9 @@ export function verifyRejectedSkipTypes(
     // @ts-expect-error no body skip
     info.skip(true, 'hidden')
     // @ts-expect-error no destructured fixme
-    const { fixme } = info
-    void fixme
+    const { fixme: _fixme } = info
     // @ts-expect-error no raw TestInfo widening
-    const raw: TestInfo = info
-    void raw
+    const _raw: TestInfo = info
   })
   // @ts-expect-error no info skip
   subject.info().skip(true, 'hidden')
@@ -271,14 +249,12 @@ export function verifyRejectedSkipTypes(
   })
   subject.use({
     // @ts-expect-error explicit raw TestInfo fixture callback is incompatible
-    page: async ({ page }, use, info: TestInfo) => {
+    page: async ({ page }, use, _info: TestInfo) => {
       await use(page)
-      void info
     },
   })
   // @ts-expect-error public test cannot be widened into unrestricted TestType
-  const rawTest: BaseTest = subject
-  void rawTest
+  const _rawTest: BaseTest = subject
 }
 
 describe('runnablePlaywrightTest contract', () => {
