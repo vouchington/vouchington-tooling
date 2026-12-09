@@ -35,7 +35,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "dependency-cruiser": "^18.9.0",
     "eslint": "^10.16.0",
-    "eslint-plugin-no-mistakes": "^0.109.133",
+    "eslint-plugin-no-mistakes": "^0.109.134",
     "github-actionlint": "^1.7.12",
     "jscpd": "5.4.3",
     "knip": "^6.49.0",
