@@ -375,7 +375,7 @@
     "@vouchington/postgres": "0.6.2",
     "@vouchington/worker-runtime": "0.3.2",
     "glide-mq": "^0.20.0",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "no-mistakes": "0.109.134",
     "pg": "8.23.1",
     "react": "19.3.1",
