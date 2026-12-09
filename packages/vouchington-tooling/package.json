@@ -366,7 +366,7 @@
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/pg": "8.23.1",
     "@types/picomatch": "^4.0.3",
     "@types/react": "19.3.3",
