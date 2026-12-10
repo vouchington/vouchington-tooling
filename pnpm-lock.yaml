@@ -126,8 +126,8 @@ importers:
         specifier: 4.0.0
         version: 4.0.0
       '@vouchington/postgres':
-        specifier: 0.6.2
-        version: 0.6.2
+        specifier: 0.6.3
+        version: 0.6.3
       '@vouchington/worker-runtime':
         specifier: 0.3.2
         version: 0.3.2(glide-mq@0.20.0(express@5.2.1(supports-color@7.2.0)))(vitest@5.1.2)
@@ -1846,8 +1846,8 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@vouchington/postgres@0.6.2':
-    resolution: {integrity: sha512-WWLP9fMHsIyCCC5y8I9eSdsaUOtCw0CBMXRm//v2Gfc0DME+QkM6AJYVqqD47rtDUfpDeFl9Sa+FkSYizmKJBg==}
+  '@vouchington/postgres@0.6.3':
+    resolution: {integrity: sha512-P++WDKPKKZv3O7y+P0Rrb8cWx7RpO2eB0DLc9fSVpQfokxVoF4leeX4yrmA+L8erkwOkAunCWInIVSjr2CQ2Eg==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/worker-runtime@0.3.2':
@@ -4748,7 +4748,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@vouchington/postgres@0.6.2':
+  '@vouchington/postgres@0.6.3':
     dependencies:
       '@libpg-query/parser': 18.0.0
       pg: 8.23.1
