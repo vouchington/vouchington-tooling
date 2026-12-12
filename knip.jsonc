@@ -52,7 +52,6 @@
         "src/dependency-license-policy/index.mts!",
         "src/nuget-central-version/index.mts!",
         "src/workflow-secrets-drift/index.mts!",
-        "src/runner-policy/index.mts!",
         "src/cloc/index.mts!",
         "src/markdown-article-links/index.mts!",
         "src/markdown-canonical-children/index.mts!",

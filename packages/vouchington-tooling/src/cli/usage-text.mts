@@ -28,7 +28,6 @@ Commands:
   ghcr-package-retention        Delete old GHCR package versions (KEEP_MIN or --main-history)
   nuget-central-version         Validate a Directory.Packages.props PackageVersion delta
   verify-workflow-secrets       Check a secret inventory against live repository and environment secrets
-  runner-policy                 Check workflow runner labels and jobs against a config
   dead-code                     Gate unused code against a committed jscpd baseline
   link-skill                    Link one repository-local skill into an explicit consumer directory
   worktree                      Reclaim finished git worktrees (dry run unless --yes)
@@ -88,7 +87,6 @@ wait-for-apt-locks
 ghcr-package-retention [--main-history] [--apply|--dry-run] [<url-encoded-package>...]
 nuget-central-version <trusted-props> <candidate-props> <metadata-json> <output-props>
 verify-workflow-secrets [--repo OWNER/NAME] [--confirm NAME,...] [--inventory MODULE] [--export NAME] [--branch NAME]
-runner-policy [--config FILE] [--root DIR]
 dead-code --baseline PATH [--seed|--update] [--config PATH] [--binary PATH] [--repo-root PATH] [--entry GLOB]... [--snapshot-ignore GLOB]... [--exclude GLOB]...
 link-skill <name> --source-root <skills-dir> --target-root <consumer-skills-dir>  Link a repository-local skill
 

@@ -54,7 +54,6 @@ vouchington wait-for-apt-locks
 vouchington ghcr-package-retention example%2Fapi
 vouchington nuget-central-version trusted.props candidate.props metadata.json out.props
 vouchington verify-workflow-secrets --repo owner/name --inventory .github/workflows/workflow-secrets-inventory.mts
-vouchington runner-policy --config .github/runner-policy.json --root .github/workflows
 vouchington dead-code --baseline dead-code-baseline.json --config .jscpd.json --update
 ```
 
@@ -1191,52 +1190,6 @@ HTTP integration suites (no product fixtures or templates):
   `printTrace`, `createAssetMetadataCache`, `startReservedProcess`, `ensureRequiredPathsExist`,
   `cleanupManagedServices`, `closeWebApiClientRuntime`, `withWebApiClientRuntime`, and
   `createLoopbackClientFetch` (the Vitest runtime helpers use the optional `vitest` peer).
-
-## Runner policy
-
-`vouchington runner-policy [--config <file>] [--root <directory>]` checks GitHub Actions runner
-policy for a consumer's workflows. `--config` defaults to `.github/runner-policy.json` and `--root`
-to `.github/workflows` (only `*.yml` / `*.yaml` files directly under the root are read). It prints
-each violation and exits 1 on any violation, 0 when clean, and 2 on a usage error.
-A workflow is identified by its path relative to
-the root (for example `checks.yml`).
-
-```json
-{
-  "allowedLabels": ["runner-small", "runner-large"],
-  "requiredJobs": [{ "workflow": "ci.yml", "job": "gate", "runsOn": "runner-large" }],
-  "exactLabelJobs": [{ "label": "runner-arm", "jobs": ["ci.yml#build", "ci.yml#test"] }],
-  "restrictedLabels": [
-    {
-      "label": "runner-small",
-      "forbidServices": true,
-      "forbiddenActions": {
-        "prefixes": ["docker/"],
-        "contains": ["/docker/"],
-        "exact": ["./.github/actions/setup-db"]
-      }
-    }
-  ]
-}
-```
-
-Only `allowedLabels` (non-empty) is required; unknown keys are rejected and every config problem is
-reported at once. Policies:
-
-- `allowedLabels`: every non-delegate job's `runs-on` must be a literal string in the set, or
-  `${{ matrix.<field> }}` resolving from `strategy.matrix.<field>` plus `strategy.matrix.include[].<field>`
-  to a non-empty candidate list whose members are all in the set. Missing `runs-on`, unresolved or
-  expression matrices, other computed expressions, array label sets and object forms are rejected.
-- Jobs with `uses:` (reusable-workflow delegates) must not set `runs-on`.
-- `requiredJobs`: each job must exist in its workflow and use exactly the literal `runsOn`.
-- `exactLabelJobs`: the `workflow#job` entries running on `label` (literally or through any matrix
-  candidate) must equal `jobs`; missing and extra entries are both reported.
-- `restrictedLabels`: jobs using `label` literally must not declare non-empty `services`
-  (`forbidServices`, default `true`) nor use a step `uses` value matching `forbiddenActions`
-  `prefixes`, `contains` substrings or `exact` values.
-
-The check fails closed: no discovered workflows, a missing root, an unreadable config or workflow,
-a YAML parse error, or a config entry naming an undiscovered workflow is a failure, never a pass.
 
 ## Relational storage guard
 
