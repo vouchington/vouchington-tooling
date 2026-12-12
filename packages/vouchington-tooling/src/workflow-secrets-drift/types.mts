@@ -1,10 +1,5 @@
-import type { SecretInventoryEntry } from '../workflow-policy/secret-readiness.mts'
-
-/**
- * One inventory entry. Extends the readiness inventory entry with the optional drift and scope
- * contracts. Only secret names and presence are ever read; values never leave the secret store.
- */
-export interface WorkflowSecretInventoryEntry extends SecretInventoryEntry {
+export interface WorkflowSecretInventoryEntry {
+  readonly provisioned: boolean
   /** Secret must live only in this environment, never as a repository, other-environment or organization secret. */
   readonly requiredEnvironment?: string
   /** Environment kept only for its deployment-branch gate while the secret itself is repository scoped. */

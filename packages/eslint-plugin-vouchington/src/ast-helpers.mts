@@ -37,12 +37,6 @@ export type RuleContextLike = {
   sourceCode: { getScope: (node: NodeLike) => ScopeLike }
 }
 
-export type CursorAstHelpers = {
-  findVariable: typeof findVariable
-  propertyName: typeof propertyName
-  unwrap: typeof unwrap
-}
-
 const WRAPPERS = new Set([
   'ChainExpression',
   'TSAsExpression',

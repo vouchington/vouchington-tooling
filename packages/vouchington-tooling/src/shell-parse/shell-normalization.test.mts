@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { commandsToInspectForGitPolicy } from './shell-commands.mts'
 import { stripNonShellHeredocBodies } from './shell-heredoc.mts'
 import { tokenizeShellWords } from './shell-tokenizer.mts'
 
@@ -12,11 +11,6 @@ describe('line continuation before a heredoc shell', () => {
     const continued = stripNonShellHeredocBodies(`bash \\\n-s <<'EOF'\n${PUSH}\nEOF`)
     expect(oneLine.shellBodies).toEqual([PUSH])
     expect(continued.shellBodies).toEqual([PUSH])
-  })
-
-  it('inspects the heredoc body for git policy', () => {
-    const commands = commandsToInspectForGitPolicy(`bash \\\n-s <<'EOF'\n${PUSH}\nEOF`)
-    expect(commands.some((command) => command.includes(PUSH))).toBe(true)
   })
 
   it('still sees a shell after a quote opened on an earlier line', () => {
@@ -47,15 +41,5 @@ describe('quoted git -c values', () => {
       'commit',
       '--amend',
     ])
-  })
-
-  it('collapses a quoted non-hook -c so the subcommand stays recoverable', () => {
-    const views = commandsToInspectForGitPolicy(`git -c "user.name=x" push --force`)
-    expect(views.some((view) => /\bgit\s+push\s+--force/.test(view))).toBe(true)
-  })
-
-  it('still blanks quoted text such as a commit message', () => {
-    const views = commandsToInspectForGitPolicy(`git commit -m "avoid git push --force"`)
-    expect(views.some((view) => view.includes('--force'))).toBe(false)
   })
 })

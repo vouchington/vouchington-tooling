@@ -10,7 +10,7 @@ on:
         type: string
         default: lychee.toml
       lychee-version:
-        description: lychee release version passed to setup-lychee
+        description: lychee release version to install
         type: string
         default: '0.24.2'
       excluded-urls:

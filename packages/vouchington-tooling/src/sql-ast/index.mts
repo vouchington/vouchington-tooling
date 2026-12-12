@@ -8,5 +8,3 @@ export { extractDefaultFunction, extractFuncCallArgColumnNames } from './default
 export { extractIndexShapes } from './index-shapes.mts'
 export { lineOfUtf8ByteOffset } from './line-of-offset.mts'
 export { initSqlAst, MissingSqlAstParserError, parseSql } from './parser.mts'
-export { extractViewDeclarations } from './view-declarations.mts'
-export type { ManagedViewDeclaration } from './view-declarations.mts'

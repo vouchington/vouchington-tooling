@@ -1,85 +1,38 @@
-import { readDollarQuoteDelimiter, stringLiteralQuoteStart } from './literals.mts'
+import { decodeSqlStringBody, singleQuoteEnd } from './quote-decode.mts'
 
-export {
-  dollarQuoteEnd,
-  maskSqlQuotedText,
-  readDollarQuoteDelimiter,
-  readStringLiteral,
-  sqlFragments,
-} from './literals.mts'
-export { stripSqlComments } from './comments.mts'
-
-export function lineOf(content: string, index: number): number {
-  return content.slice(0, index).split('\n').length
+type SqlStringLiteralStart = {
+  quoteStart: number
+  escapeString: boolean
 }
 
-export function splitSqlStatements(content: string): { text: string; index: number }[] {
-  const statements: { text: string; index: number }[] = []
-  let currentStmt = ''
-  let stmtStart = 0
-  let inSingleQuote = false
-  let inEscapeString = false
-  let dollarQuoteDelimiter: string | null = null
+function isEscapeStringStart(content: string, index: number): boolean {
+  /* v8 ignore next */
+  return /[Ee]/.test(content[index] ?? '') && content[index + 1] === "'"
+}
 
-  for (let i = 0; i < content.length; i++) {
-    const ch = content[i]
-
-    if (dollarQuoteDelimiter) {
-      if (content.startsWith(dollarQuoteDelimiter, i)) {
-        currentStmt += dollarQuoteDelimiter
-        i += dollarQuoteDelimiter.length - 1
-        dollarQuoteDelimiter = null
-      } else {
-        currentStmt += ch
-      }
-      continue
-    }
-
-    if (inSingleQuote) {
-      currentStmt += ch
-      if (inEscapeString && ch === '\\' && i + 1 < content.length) {
-        currentStmt += content[i + 1]
-        i++
-        continue
-      }
-      if (ch === "'") {
-        if (content[i + 1] === "'") {
-          currentStmt += content[i + 1]
-          i++
-        } else {
-          inSingleQuote = false
-          inEscapeString = false
-        }
-      }
-      continue
-    }
-
-    const dollarQuote = readDollarQuoteDelimiter(content, i)
-    if (dollarQuote) {
-      dollarQuoteDelimiter = dollarQuote
-      currentStmt += dollarQuote
-      i += dollarQuote.length - 1
-      continue
-    }
-
-    const stringStart = stringLiteralQuoteStart(content, i)
-    if (stringStart) {
-      inSingleQuote = true
-      inEscapeString = stringStart.escapeString
-      currentStmt += content.slice(i, stringStart.quoteStart + 1)
-      i = stringStart.quoteStart
-    } else if (ch === ';') {
-      statements.push({ text: currentStmt, index: stmtStart })
-      currentStmt = ''
-      stmtStart = i + 1
-    } else {
-      currentStmt += ch
-    }
+function stringLiteralQuoteStart(content: string, index: number): SqlStringLiteralStart | null {
+  if (isEscapeStringStart(content, index)) return { quoteStart: index + 1, escapeString: true }
+  if (
+    /[Uu]/.test(content[index] ?? '') &&
+    content[index + 1] === '&' &&
+    content[index + 2] === "'"
+  ) {
+    return { quoteStart: index + 2, escapeString: false }
   }
+  if (content[index] === "'") return { quoteStart: index, escapeString: false }
+  return null
+}
 
-  if (currentStmt.trim()) {
-    statements.push({ text: currentStmt, index: stmtStart })
+export function readStringLiteral(
+  content: string,
+  index: number,
+): { text: string; index: number; end: number } | null {
+  const start = stringLiteralQuoteStart(content, index)
+  if (!start) return null
+  const bodyEnd = singleQuoteEnd(content, start.quoteStart, start.escapeString)
+  return {
+    text: decodeSqlStringBody(content.slice(start.quoteStart + 1, bodyEnd), start.escapeString),
+    index: start.quoteStart + 1,
+    end: bodyEnd + 1,
   }
-
-  return statements
 }

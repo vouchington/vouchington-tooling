@@ -26,8 +26,7 @@ it('typechecks snapshot consumers with no optional parser peer and library check
     const consumer = join(root, 'consumer.mts')
     await writeFile(
       consumer,
-      `import { buildSchemaSnapshot, projectGeneratedArbiterInput } from 'vouchington-tooling/pg-schema-snapshot'
-export const build = buildSchemaSnapshot
+      `import { projectGeneratedArbiterInput } from 'vouchington-tooling/pg-schema-snapshot'
 export const projected = projectGeneratedArbiterInput({
   target: { kind: 'expressions', expressions: [{
     columns: [], root: { kind: 'parenthesized', expression: { kind: 'array' } },

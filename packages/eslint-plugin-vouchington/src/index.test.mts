@@ -2,17 +2,16 @@ import { describe, expect, it } from 'vitest'
 import plugin, { createPlugin, PLUGIN_NAME, RULE_ROUTING } from './index.mts'
 
 describe('eslint-plugin-vouchington', () => {
-  it('exports routing documentation and the postgres cursor rule', () => {
+  it('exports routing documentation and the active rules', () => {
     expect(plugin.meta.name).toBe(PLUGIN_NAME)
     expect(plugin.meta.version).toMatch(/^\d+\.\d+\.\d+$/)
     expect(Object.keys(plugin.rules)).toEqual([
-      'postgres-cursor-call-contract',
       'banned-member-read',
       'factory-owner-location',
       'typescript-program-location',
       'serial-cursor-drains',
     ])
-    expect(plugin.rules['postgres-cursor-call-contract']).toEqual(
+    expect(plugin.rules['serial-cursor-drains']).toEqual(
       expect.objectContaining({ create: expect.any(Function) }),
     )
     expect(RULE_ROUTING).toEqual([
