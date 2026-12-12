@@ -247,10 +247,6 @@ vouchington coverage-scope-check --scope-file coverage-scope.json
 vouchington coverage-scope-check --include '**/*.{mts,ts,tsx}' --exclude '**/fixtures/**'
 ```
 
-The pure `findCoverageScopeMismatches(files, config, instrumentedScope)` and
-`checkCoverageScope({ cwd, rulesFile, instrumentedScope, listFiles })` (which returns the
-mismatches) are exported from `vouchington-tooling/coverage-scope`.
-
 ## Checking package registries against tracked manifests
 
 `vouchington workspace-registry-check [--root <dir>] [--syncpack-config <path>]
@@ -269,8 +265,7 @@ prints one line per violation to stderr (exit 1; 0 when clean, 2 on a usage erro
 
 The `--trigger-only-glob` (default `**/package.json`) in the tooling group only triggers CI and does
 not count as registering a manifest in the "real CI path-filter group" check; the tooling
-reachability check still matches against the whole group, trigger-only glob included. The pure `checkRegistries(trackedFiles, files, names)` and
-`loadRegistryFiles(root, paths)` are exported from `vouchington-tooling/workspace-registry-check`.
+reachability check still matches against the whole group, trigger-only glob included.
 
 ```bash
 vouchington workspace-registry-check --path-filters .github/paths.yml --tooling-group ci
@@ -349,11 +344,6 @@ and an empty value exits 2. Spell out each value in the command so it is reviewe
 vouchington docker-image-mirror --allow-registry ghcr.io/vouchington/dependency- --require-digest \
   --allow-ref-expression '${{ needs.prepare.outputs.postgres_image }}'
 ```
-
-The checks are exported as `checkTrivyPolicy(root, trackedFiles, options)` from
-`vouchington-tooling/trivy-policy` (plus the command parsers and `validateIgnoreRegistry`) and
-`checkDockerImageMirrors(root, trackedFiles, { mirror, allowRegistries, requireDigest, allowRefExpressions })` from `vouchington-tooling/docker-image-mirror`;
-both return violation strings.
 
 ## Running the Storybook browser tests
 
@@ -458,7 +448,7 @@ import {
   runnerPortPolicy,
 } from 'vouchington-tooling/runner-port-policy'
 import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
-import { splitSqlStatements, stripSqlComments } from 'vouchington-tooling/sql-scanner'
+import { readStringLiteral } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
   buildSharedContext,
@@ -480,8 +470,8 @@ import {
   loadRecordedResponse,
 } from 'vouchington-tooling/provider-replay'
 import {
-  generateSchemaSnapshot,
-  renderSchemaMarkdown,
+  createPostgresReplayContextFromSchema,
+  projectGeneratedArbiterInput,
 } from 'vouchington-tooling/pg-schema-snapshot'
 import {
   extractResponseContracts,
@@ -520,14 +510,9 @@ import {
 } from 'vouchington-tooling/dependency-license-policy'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'
 import { checkPublicSourceLiterals } from 'vouchington-tooling/public-source-literals'
-import { requireUpToDate } from 'vouchington-tooling/require-up-to-date'
-import { checkFreshBase, classifyFreshBase } from 'vouchington-tooling/fresh-base'
-import { runGitleaksDirectoryScan } from 'vouchington-tooling/gitleaks-directory-scan'
 import { runAstGrepExamples } from 'vouchington-tooling/ast-grep-examples'
 import { astGrepPackPaths } from 'vouchington-tooling/ast-grep-pack'
 import { validateNugetUpdate } from 'vouchington-tooling/nuget-central-version'
-import { runVerifyWorkflowSecretsCli } from 'vouchington-tooling/workflow-secrets-drift'
-import { evaluateRunnerPolicy } from 'vouchington-tooling/runner-policy'
 import { runDeadCodeGate } from 'vouchington-tooling/dead-code'
 import { parseUniqueSwiftBinaryTargetChecksum } from 'vouchington-tooling/swift-source-offset'
 import { validateResolvedPinDelta } from 'vouchington-tooling/swift-resolved-pin-delta'
@@ -900,17 +885,6 @@ loads no optional parser peer at runtime and implements no replay-safety policy.
 `GeneratedArbiterConflict` contract is structural, so importing snapshot declarations does not
 require the optional peer either.
 
-### Schema snapshot validation
-
-`validateSchemaSnapshot(value, { snapshotPath, partitionPolicy? })` from `pg-schema-snapshot` checks
-the full v2 snapshot contract and fails closed: it returns `{ snapshot, errors: [] }` with the typed
-`SchemaSnapshot`, or `{ snapshot: null, errors }` where each error is a
-`::error file=<snapshotPath>::` diagnostic. `loadSchemaSnapshot({ repoRoot, trackedFiles,
-snapshotPath, snapshot?, partitionPolicy? })` first requires `snapshotPath` in `trackedFiles`, reads and
-parses the JSON, then validates it; passing `snapshot` skips the file. By default every partition
-policy value the published `PartitionPolicy` type allows is accepted; `partitionPolicy` narrows
-`strategies`, `children`, `retentionOwners`, and `accessClasses` to the listed values.
-
 ### Contract schema type queries
 
 `getExportedTypeFacts` and `getCallRowTypeFacts` use an existing TypeScript `Program` from the
@@ -947,33 +921,12 @@ contains a `manifest.json`, linking validates that inventory and links its decla
 
 ## Story coverage
 
-`vouchington-tooling/story-coverage` exports `checkStoryCoverage`. It reports component exports
+`vouchington story-coverage` reports component exports
 that no reachable story imports. Callers pass the repository root, component directory, story
 directory, source extensions, component extensions, a marker regular expression, a story-file
 pattern, path aliases, and an optional exclusions map. An empty map is the zero-exclusion
 ratchet: any exclusion entry, even one that matches no component, makes `ok` false. Namespace imports of the component directory fail
-the check because coverage cannot see which export was used. `vouchington story-coverage` runs
-the same check and needs the optional `no-mistakes` peer.
-
-## Static schema-allowlist pairs
-
-`extractStaticStringPairs(source)` from `pg-schema-snapshot` collects the first two string literals
-of every array expression in ESTree field traversal order, including arrays with extra elements.
-Conditional alternatives precede consequents, preserving the existing parser walker. It
-preserves duplicates and decoded string values. It does not evaluate imports, exported constants,
-spreads, or templates, and malformed source throws. Schema-allowlist consumers retain their own
-file selection, key filtering, deduplication, snapshot comparison, and diagnostics. Parsing is
-source-only and does not build a TypeScript compiler program or execute the source.
-
-## SQL view declarations
-
-`vouchington-tooling/sql-ast` exports `extractViewDeclarations(sql)` and the
-`ManagedViewDeclaration` type. Await `initSqlAst()` before calling the extractor. It returns the
-qualified, PostgreSQL-quoted names and kinds of top-level `CREATE VIEW` and
-`CREATE MATERIALIZED VIEW` declarations. It ignores comments, string literals, and other SQL
-statements. Keywords that cannot be bare relation names remain quoted. Blank or unparseable SQL returns an empty
-array; parser initialization and unexpected errors propagate. Consumers own view teardown and
-lifecycle decisions.
+the check because coverage cannot see which export was used. It requires the optional `no-mistakes` peer.
 
 ## SQL index shapes
 
@@ -1244,10 +1197,8 @@ HTTP integration suites (no product fixtures or templates):
 `vouchington runner-policy [--config <file>] [--root <directory>]` checks GitHub Actions runner
 policy for a consumer's workflows. `--config` defaults to `.github/runner-policy.json` and `--root`
 to `.github/workflows` (only `*.yml` / `*.yaml` files directly under the root are read). It prints
-each violation and exits 1 on any violation, 0 when clean, and 2 on a usage error. The library
-subpath `vouchington-tooling/runner-policy` exports the pure
-`evaluateRunnerPolicy(inputs: {path, text}[], config)` plus `parseRunnerPolicyConfig`,
-`discoverWorkflows` and `loadRunnerPolicyConfig`. A workflow is identified by its path relative to
+each violation and exits 1 on any violation, 0 when clean, and 2 on a usage error.
+A workflow is identified by its path relative to
 the root (for example `checks.yml`).
 
 ```json

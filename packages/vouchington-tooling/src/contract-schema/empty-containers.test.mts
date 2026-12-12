@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { nodeToOpenApi } from '../openapi-document/contract-schema-to-openapi.mts'
 import { extractResponseContracts } from './contract-schema-extractor.mts'
 import { validateResponseContract } from './contract-schema-validator.mts'
 import { buildVirtualProgramMatrix, type VirtualProgramMatrix } from './virtual-program.mts'
@@ -36,12 +35,6 @@ describe('closed empty JSON containers', () => {
   it.each(['array', 'readonlyArray'] as const)('extracts and validates empty %s', (name) => {
     const contract = extractResponseContracts(matrix.program, matrix.sourceFile('empty'))[name]!
     expect(contract.schema.root).toEqual({ type: 'tuple', items: [], optionalItems: 0 })
-    expect(
-      nodeToOpenApi(contract.schema.root, {
-        definitions: contract.schema.definitions,
-        refName: (value) => value,
-      }),
-    ).toEqual({ type: 'array', prefixItems: [], minItems: 0, items: false, maxItems: 0 })
     expect(validateResponseContract(contract.schema, [])).toEqual([])
     expect(validateResponseContract(contract.schema, ['extra'])).not.toEqual([])
     expect(validateResponseContract(contract.schema, {})).not.toEqual([])
@@ -90,12 +83,6 @@ describe('closed empty JSON containers', () => {
     expect(validateResponseContract(contract.schema, { foo: 'present' })).not.toEqual([])
     expect(validateResponseContract(contract.schema, { bar: 1 })).not.toEqual([])
     expect(validateResponseContract(contract.schema, { extra: true })).not.toEqual([])
-    expect(
-      nodeToOpenApi(contract.schema.root, {
-        definitions: contract.schema.definitions,
-        refName: (value) => value,
-      }),
-    ).toEqual({ type: 'object', properties: {}, additionalProperties: false })
   })
 
   it.each(['optional-callable', 'optional-constructable'] as const)(
@@ -126,12 +113,6 @@ describe('closed empty JSON containers', () => {
       properties: {},
       additionalProperties: false,
     })
-    expect(
-      nodeToOpenApi(record.schema.definitions['Record<string,never>']!, {
-        definitions: record.schema.definitions,
-        refName: (value) => value,
-      }),
-    ).toEqual({ type: 'object', properties: {}, additionalProperties: false })
     expect(validateResponseContract(record.schema, {})).toEqual([])
     expect(validateResponseContract(record.schema, { extra: null })).not.toEqual([])
     expect(validateResponseContract(contracts.nested!.schema, { items: [], details: {} })).toEqual(

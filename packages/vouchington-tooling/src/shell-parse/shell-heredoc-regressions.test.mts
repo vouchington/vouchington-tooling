@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { stripNonShellHeredocBodies } from './shell-heredoc.mts'
-import { commandsToInspectForGitPolicy } from './shell-commands.mts'
 import { heredocSpecsFromLine } from './shell-heredoc-parser.mts'
-import { findShellScriptArguments, isShellWord } from './shell-script-operand.mts'
 
 const PUSH = 'git push --force'
 
@@ -54,13 +52,6 @@ describe('shells other than bash, sh, and zsh', () => {
       ])
     },
   )
-
-  it('inspects a dash heredoc body and a -c script', () => {
-    expect(commandsToInspectForGitPolicy(`dash <<EOF\n${PUSH}\nEOF`)).toContain(PUSH)
-    expect(findShellScriptArguments(`ksh -c '${PUSH}'`)).toEqual([{ script: PUSH, shellIndex: 0 }])
-    expect(isShellWord('/usr/bin/mksh')).toBe(true)
-    expect(isShellWord('cat')).toBe(false)
-  })
 
   it('still treats a cat heredoc as data', () => {
     expect(stripNonShellHeredocBodies(`cat <<EOF\n${PUSH}\nEOF`).shellBodies).toEqual([])

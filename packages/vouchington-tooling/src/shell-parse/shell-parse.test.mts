@@ -13,16 +13,6 @@ import {
   readParenthesizedSubstitution,
 } from './shell-command-substitutions.mts'
 import {
-  commandsToInspectForGitPolicy,
-  commandsToInspectPreservingQuotes,
-  envPrefixSetsEditor,
-  extractShellCommandArguments,
-  isInteractiveRebaseContinue,
-  shellCommandInheritsEditor,
-  stripGitGlobalOptionsForPolicy,
-  stripQuotedShellText,
-} from './shell-commands.mts'
-import {
   parseCommandPrefix,
   readCommandPrefix,
   withoutRedirections,
@@ -104,26 +94,7 @@ describe('shell tokenizer', () => {
 })
 
 describe('shell commands', () => {
-  it('strips git globals and quoted text without hiding the command', () => {
-    expect(stripGitGlobalOptionsForPolicy('git -C /tmp -c core.editor=vi commit')).toBe(
-      'git commit',
-    )
-    expect(stripQuotedShellText(`echo "a b" 'c'`)).toMatch(/^echo {10}$/)
-    expect(commandsToInspectPreservingQuotes("git commit -m 'keep'")).toEqual([
-      "git commit -m 'keep'",
-    ])
-    expect(commandsToInspectForGitPolicy("git commit -m 'keep'")[0]).not.toContain('keep')
-  })
-
-  it('reads shell scripts, editors, and interactive rebase continues', () => {
-    expect(extractShellCommandArguments("bash -c 'echo hi'")).toEqual([
-      { command: 'echo hi', inheritsEditor: false },
-    ])
-    expect(shellCommandInheritsEditor('export GIT_EDITOR=true; bash -c true', 28)).toBe(true)
-    expect(envPrefixSetsEditor('GIT_EDITOR=true')).toBe(true)
-    expect(envPrefixSetsEditor('EDITOR=true')).toBe(false)
-    expect(isInteractiveRebaseContinue('git rebase --continue')).toBe(true)
-    expect(isInteractiveRebaseContinue('GIT_EDITOR=true git rebase --continue')).toBe(false)
+  it('reads shell scripts', () => {
     expect(findShellScriptArguments("bash -c 'echo hi'")[0]?.script).toBe('echo hi')
     expect(isShellWord('/bin/bash')).toBe(true)
     expect(shellScriptOperandIndex(['bash', '-c', 'echo'], 0)).toBe(2)

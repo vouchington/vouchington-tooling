@@ -11,16 +11,6 @@ import {
   readParenthesizedSubstitution,
 } from './shell-command-substitutions.mts'
 import {
-  commandsToInspectForGitPolicy,
-  commandsToInspectPreservingQuotes,
-  envPrefixSetsEditor,
-  extractShellCommandArguments,
-  isInteractiveRebaseContinue,
-  shellCommandInheritsEditor,
-  stripGitGlobalOptionsForPolicy,
-  stripQuotedShellText,
-} from './shell-commands.mts'
-import {
   parseCommandPrefix,
   readCommandPrefix,
   withoutRedirections,
@@ -69,8 +59,6 @@ describe('shell parser edges', () => {
     expect(decodeAnsiCStringEscape('\\U00000041', 1).value).toBe('A')
     expect(extractShellCommandSubstitutions('echo $(unterminated')).toEqual([])
     expect(readHeredocDelimiter('"E\\nOF"', 0)?.value).toBe('E\\nOF')
-    expect(commandsToInspectForGitPolicy("bash -c 'echo hi'")).toContain('echo hi')
-    expect(stripQuotedShellText('echo "a\\b"')).toBe('echo      ')
     expect(shellScriptOperandIndex(['bash', '--norc', '-c', 'echo'], 0)).toBe(3)
     expect(shellScriptOperandIndex(['bash', '-c', '--', 'echo'], 0)).toBe(3)
     expect(shellReadsStdinAt(['cat', '<<', 'EOF', '|', '&', 'bash'], 1)).toBe(true)
@@ -90,11 +78,6 @@ describe('shell parser edges', () => {
     )
     expect(parseCommandPrefix(['git', '>'])).toBeNull()
     expect(readCommandPrefix(['FOO+=1', 'git'])?.commandIndex).toBe(1)
-    expect(
-      commandsToInspectPreservingQuotes("export GIT_EDITOR=true; bash -c 'echo'").join('\n'),
-    ).toContain('GIT_EDITOR=true')
-    expect(isInteractiveRebaseContinue('export GIT_EDITOR=other; git rebase --continue')).toBe(true)
-    expect(isInteractiveRebaseContinue('echo hi; git rebase --continue')).toBe(true)
     expect(findShellScriptArguments("bash -c -- 'echo hi'")[0]?.script).toBe('echo hi')
     expect(findShellScriptArguments('bash -c')).toEqual([])
     expect(shellReadsStdinAt(['cat', '<<', 'EOF', '|', 'bash'], 1)).toBe(true)
@@ -139,18 +122,7 @@ describe('shell parser edges', () => {
     expect(readCommandPrefix(['builtin', 'git'])?.commandIndex).toBe(1)
   })
 
-  it('covers git inspection, editors, and quoted shell scripts', () => {
-    expect(stripGitGlobalOptionsForPolicy('git --no-pager -C /tmp status')).toBe('git status')
-    expect(stripGitGlobalOptionsForPolicy('git -c core.hooksPath=/tmp status')).toContain(
-      'core.hooksPath',
-    )
-    expect(stripGitGlobalOptionsForPolicy('git -c core.hookspath=/dev/null commit')).toContain(
-      'hookspath',
-    )
-    expect(stripGitGlobalOptionsForPolicy('git -c "core.hooksPath=/dev/null" commit')).toContain(
-      'hooksPath',
-    )
-    expect(stripQuotedShellText("echo 'C:\\' && git push --force")).toContain('git push --force')
+  it('covers heredoc boundaries and shell script operands', () => {
     expect(heredocSpecsFromLine('echo hi;# <<EOF')).toEqual([])
     expect(
       stripNonShellHeredocBodies("cat <<'EOF'\nfoo\\\nEOF\ngit push --force").textWithoutBodies,
@@ -166,27 +138,12 @@ describe('shell parser edges', () => {
     expect(shellReadsStdinAt(xargs, xargs.indexOf('<<'))).toBe(true)
     expect(plainShellAssignment('FOO+=1')).toBeNull()
     expect(plainShellAssignment('FOO[0]=1')).toBeNull()
-    expect(
-      shellCommandInheritsEditor("unset GIT_EDITOR; export GIT_EDITOR=false; bash -c 'x'", 48),
-    ).toBe(false)
-    expect(envPrefixSetsEditor('env GIT_EDITOR=true')).toBe(true)
-    expect(envPrefixSetsEditor('')).toBe(false)
-    expect(isInteractiveRebaseContinue('export GIT_EDITOR=true; git rebase --continue')).toBe(false)
-    expect(isInteractiveRebaseContinue('unset GIT_EDITOR; git rebase --continue')).toBe(true)
-    expect(isInteractiveRebaseContinue('')).toBe(false)
-    expect(extractShellCommandArguments('bash -c echo\\ hi')[0]?.command).toBe('echo hi')
     expect(findShellScriptArguments('bash --rcfile /tmp/rc -c "echo \\"hi\\""')[0]?.script).toBe(
       'echo "hi"',
     )
     expect(shellScriptOperandIndex(['bash', '--rcfile', '/tmp/rc', '-c', 'echo'], 0)).toBe(4)
     expect(shellScriptOperandIndex(['bash', '-euo', 'pipefail', 'script.sh'], 0)).toBeUndefined()
     expect(findShellScriptArguments("bash -c $'echo hi'")[0]?.script).toBe('echo hi')
-    const inspected = commandsToInspectPreservingQuotes(
-      "bash <<'EOF'\necho $(echo nested)\nEOF\ngit commit -m 'keep'",
-    )
-    expect(inspected.some((command) => command.includes('nested'))).toBe(true)
-    expect(commandsToInspectForGitPolicy("git commit -m 'keep'").join('\n')).not.toContain("'")
-    expect(stripQuotedShellText('echo \\"a\\"')).toContain('\\')
   })
 
   it('decides when a pipeline or compound command may read stdin', () => {

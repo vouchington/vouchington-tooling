@@ -51,11 +51,6 @@ Pin these composite actions the same way as the others (full commit SHA, trailin
   rejected because Playwright provides no installer for them. Host packages are installed only when that browser
   fails to launch, and that apt step stays outside the download deadline. It supports Linux and
   macOS runners. Give the calling step its own `timeout-minutes`.
-- `setup-lychee` installs lychee `version` (default `0.24.2`) with checksum verification into the
-  job temporary bin directory and appends that directory to `GITHUB_PATH`. It supports Linux and
-  macOS runners and lychee 0.24.0 or newer. The 0.24.0 archives use a `lychee-lychee-v0.24.0-`
-  prefix; later releases use `lychee-<platform>.tar.gz`. Older releases are rejected because they
-  publish no checksum file.
 
 ### Reusable workflows
 
@@ -168,7 +163,7 @@ Subpath imports keep consumers off modules they do not need. Heavy parsers are o
 ```ts
 import { isRunnerReservedPort, runnerPortPolicy } from 'vouchington-tooling/runner-port-policy'
 import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
-import { splitSqlStatements } from 'vouchington-tooling/sql-scanner'
+import { readStringLiteral } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
   buildSharedContext,
@@ -193,9 +188,6 @@ import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { runCiLocal } from 'vouchington-tooling/ci-local'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'
 import { checkPublicSourceLiterals } from 'vouchington-tooling/public-source-literals'
-import { requireUpToDate } from 'vouchington-tooling/require-up-to-date'
-import { checkFreshBase, classifyFreshBase } from 'vouchington-tooling/fresh-base'
-import { runGitleaksDirectoryScan } from 'vouchington-tooling/gitleaks-directory-scan'
 import { runAstGrepExamples } from 'vouchington-tooling/ast-grep-examples'
 import { astGrepPackPaths } from 'vouchington-tooling/ast-grep-pack'
 import { validateNugetUpdate } from 'vouchington-tooling/nuget-central-version'
@@ -224,7 +216,7 @@ House-style rules shared across Vouchington repositories. Rule routing:
 2. **Vouchington convention** with no product nouns → this plugin
 3. **Single-repo product coupling** → stays in the product monorepo
 
-The plugin currently ships `postgres-cursor-call-contract`, `banned-member-read`, and `factory-owner-location`. Callers pass module specifiers, members, factories, and owner files; product paths stay in the consuming repository.
+The plugin currently ships `serial-cursor-drains`, `typescript-program-location`, `banned-member-read`, and `factory-owner-location`. Callers pass module specifiers, members, factories, and owner files; product paths stay in the consuming repository.
 
 ## Development
 

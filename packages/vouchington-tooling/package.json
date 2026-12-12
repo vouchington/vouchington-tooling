@@ -31,11 +31,6 @@
       "import": "./dist/config-inventory/index.mjs",
       "default": "./dist/config-inventory/index.mjs"
     },
-    "./skill-discovery": {
-      "types": "./dist/skill-discovery/index.d.mts",
-      "import": "./dist/skill-discovery/index.mjs",
-      "default": "./dist/skill-discovery/index.mjs"
-    },
     "./runner-port-policy": {
       "types": "./dist/runner-port-policy/index.d.mts",
       "import": "./dist/runner-port-policy/index.mjs",
@@ -71,21 +66,6 @@
       "import": "./dist/gha-workspace-policy/index.mjs",
       "default": "./dist/gha-workspace-policy/index.mjs"
     },
-    "./require-up-to-date": {
-      "types": "./dist/require-up-to-date/index.d.mts",
-      "import": "./dist/require-up-to-date/index.mjs",
-      "default": "./dist/require-up-to-date/index.mjs"
-    },
-    "./fresh-base": {
-      "types": "./dist/fresh-base/index.d.mts",
-      "import": "./dist/fresh-base/index.mjs",
-      "default": "./dist/fresh-base/index.mjs"
-    },
-    "./gitleaks-directory-scan": {
-      "types": "./dist/gitleaks-directory-scan/index.d.mts",
-      "import": "./dist/gitleaks-directory-scan/index.mjs",
-      "default": "./dist/gitleaks-directory-scan/index.mjs"
-    },
     "./ast-grep-examples": {
       "types": "./dist/ast-grep-examples/index.d.mts",
       "import": "./dist/ast-grep-examples/index.mjs",
@@ -100,11 +80,6 @@
       "types": "./dist/shared-context/index.d.mts",
       "import": "./dist/shared-context/index.mjs",
       "default": "./dist/shared-context/index.mjs"
-    },
-    "./story-coverage": {
-      "types": "./dist/story-coverage/index.d.mts",
-      "import": "./dist/story-coverage/index.mjs",
-      "default": "./dist/story-coverage/index.mjs"
     },
     "./gha-artifacts-cleanup": {
       "types": "./dist/gha-artifacts-cleanup/index.d.mts",
@@ -181,21 +156,6 @@
       "import": "./dist/dead-code/index.mjs",
       "default": "./dist/dead-code/index.mjs"
     },
-    "./trivy-policy": {
-      "types": "./dist/trivy-policy/index.d.mts",
-      "import": "./dist/trivy-policy/index.mjs",
-      "default": "./dist/trivy-policy/index.mjs"
-    },
-    "./workspace-registry-check": {
-      "types": "./dist/workspace-registry-check/index.d.mts",
-      "import": "./dist/workspace-registry-check/index.mjs",
-      "default": "./dist/workspace-registry-check/index.mjs"
-    },
-    "./docker-image-mirror": {
-      "types": "./dist/docker-image-mirror/index.d.mts",
-      "import": "./dist/docker-image-mirror/index.mjs",
-      "default": "./dist/docker-image-mirror/index.mjs"
-    },
     "./cloc": {
       "types": "./dist/cloc/index.d.mts",
       "import": "./dist/cloc/index.mjs",
@@ -205,16 +165,6 @@
       "types": "./dist/storybook-browser-runner/index.d.mts",
       "import": "./dist/storybook-browser-runner/index.mjs",
       "default": "./dist/storybook-browser-runner/index.mjs"
-    },
-    "./runner-policy": {
-      "types": "./dist/runner-policy/index.d.mts",
-      "import": "./dist/runner-policy/index.mjs",
-      "default": "./dist/runner-policy/index.mjs"
-    },
-    "./workflow-secrets-drift": {
-      "types": "./dist/workflow-secrets-drift/index.d.mts",
-      "import": "./dist/workflow-secrets-drift/index.mjs",
-      "default": "./dist/workflow-secrets-drift/index.mjs"
     },
     "./nuget-central-version": {
       "types": "./dist/nuget-central-version/index.d.mts",
@@ -285,11 +235,6 @@
       "types": "./dist/request-query-profile/index.d.mts",
       "import": "./dist/request-query-profile/index.mjs",
       "default": "./dist/request-query-profile/index.mjs"
-    },
-    "./coverage-scope": {
-      "types": "./dist/coverage-scope/index.d.mts",
-      "import": "./dist/coverage-scope/index.mjs",
-      "default": "./dist/coverage-scope/index.mjs"
     },
     "./package.json": "./package.json",
     "./finite-enum-ripple": {

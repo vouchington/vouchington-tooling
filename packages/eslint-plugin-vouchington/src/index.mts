@@ -4,7 +4,6 @@ import { createSerialCursorDrainsRule } from './serial-cursor-drains.mts'
 import { createBannedMemberReadRule } from './banned-member-read.mts'
 import { createFactoryOwnerLocationRule } from './factory-owner-location.mts'
 import { createTypescriptProgramLocationRule } from './typescript-program-location.mts'
-import { createPostgresCursorCallContractRule } from './postgres-cursor-call-contract.mts'
 
 export interface VouchingtonPlugin {
   meta: { name: string; version: string }
@@ -23,7 +22,6 @@ export function createPlugin(version = readInstalledVersion()): VouchingtonPlugi
   return {
     meta: { name: PLUGIN_NAME, version },
     rules: {
-      'postgres-cursor-call-contract': createPostgresCursorCallContractRule(),
       'banned-member-read': createBannedMemberReadRule(),
       'factory-owner-location': createFactoryOwnerLocationRule(),
       'typescript-program-location': createTypescriptProgramLocationRule(),
