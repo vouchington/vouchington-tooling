@@ -19,5 +19,8 @@ describe('sql-scanner', () => {
     expect(readStringLiteral("U&'text'", 0)?.text).toBe('text')
     expect(readStringLiteral("'abc", 0)?.end).toBe(5)
     expect(readStringLiteral('SELECT', 0)).toBeNull()
+    expect(readStringLiteral('', 0)).toBeNull()
+    expect(readStringLiteral('U', 0)).toBeNull()
+    expect(readStringLiteral('U&', 0)).toBeNull()
   })
 })
