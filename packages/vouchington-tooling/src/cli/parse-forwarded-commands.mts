@@ -3,7 +3,6 @@ const FORWARDED = [
   'host-storage',
   'nuget-central-version',
   'verify-workflow-secrets',
-  'runner-policy',
   'dead-code',
   'worktree',
   'cloc',

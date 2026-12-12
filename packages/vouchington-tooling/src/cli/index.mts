@@ -11,7 +11,6 @@ import { runScript } from './commands/spawn-script.mts'
 import { runNugetCentralVersionCommand } from './commands/nuget-central-version.mts'
 import { runDeadCodeCli } from '../dead-code/cli.mts'
 import { runVerifyWorkflowSecretsCli } from '../workflow-secrets-drift/cli.mts'
-import { runRunnerPolicyCli } from '../runner-policy/cli.mts'
 import { runLinkSkill } from './commands/link-skill.mts'
 import { runWorktreeCommand } from './commands/worktree.mts'
 import { runHostStoragePreflightCli } from '../host-storage/cli.mts'
@@ -62,8 +61,6 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       return runNugetCentralVersionCommand(parsed.args)
     case 'verify-workflow-secrets':
       return runVerifyWorkflowSecretsCli(parsed.args)
-    case 'runner-policy':
-      return runRunnerPolicyCli(parsed.args)
     case 'dead-code':
       return runDeadCodeCli(parsed.args)
     case 'gha-artifacts-cleanup':

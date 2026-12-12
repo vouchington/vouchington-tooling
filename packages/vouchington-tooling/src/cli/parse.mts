@@ -29,7 +29,6 @@ export type ParsedCli =
   | { kind: 'script'; command: ScriptCommand; args: string[] }
   | { kind: 'nuget-central-version'; args: string[] }
   | { kind: 'verify-workflow-secrets'; args: string[] }
-  | { kind: 'runner-policy'; args: string[] }
   | { kind: 'dead-code'; args: string[] }
   | { kind: 'link-skill'; name: string; sourceRoot: string; targetRoot: string }
   | { kind: 'worktree'; args: string[] }
