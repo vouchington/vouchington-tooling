@@ -5,7 +5,7 @@ import {
   type SqlQueryResult,
   type SqlStatementInput,
   type TransactionBeginTarget,
-} from './executor-faults.mts'
+} from '@vouchington/postgres/testing'
 
 export type PoolQueryMethod = (
   input: SqlStatementInput,

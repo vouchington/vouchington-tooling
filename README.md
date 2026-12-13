@@ -183,7 +183,7 @@ import {
   createAwsReplayRequestHandler,
   createProviderReplay,
   loadRecordedResponse,
-} from 'vouchington-tooling/provider-replay'
+} from '@vouchington/server-utils/provider-replay'
 import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { runCiLocal } from 'vouchington-tooling/ci-local'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'

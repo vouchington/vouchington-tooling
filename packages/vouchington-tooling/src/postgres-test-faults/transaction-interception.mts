@@ -5,7 +5,7 @@ import {
   type ManagedSqlTransaction,
   type SqlQueryResult,
   type TransactionBeginTarget,
-} from './executor-faults.mts'
+} from '@vouchington/postgres/testing'
 
 /**
  * Wrap transactions opened through `target.beginTransaction` (only the next one when `once`)
