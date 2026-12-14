@@ -467,7 +467,7 @@ import {
   createAwsReplayRequestHandler,
   createProviderReplay,
   loadRecordedResponse,
-} from 'vouchington-tooling/provider-replay'
+} from '@vouchington/server-utils/provider-replay'
 import {
   createPostgresReplayContextFromSchema,
   projectGeneratedArbiterInput,
@@ -1031,92 +1031,14 @@ const report = buildStaleReport(baseline, [logText], (route) => route) // report
   missing or malformed diagnostic kind as evidence of absence: `sufficient` is false then, and the
   scopes of that kind stay unreported.
 
-## PostgreSQL test faults and lock waits
+## PostgreSQL test helpers
 
-`vouchington-tooling/postgres-test-faults` injects real PostgreSQL failures and observes real lock
-waits for any `pg.Pool` application. It needs the optional peer `pg` (>=8) and `@types/pg`; no
-product code is imported, so pools and request ownership are passed in.
+Use `vouchington-tooling/postgres-test-faults` for Vitest spies on queries and transactions.
+These helpers require the optional peers `vitest` and `@vouchington/postgres` (0.6.4 or later).
 
-```ts
-import {
-  createPostgresLockObservers,
-  withPostgresPoolQueryFailureForTest,
-  withPostgresQueryFailureForTest,
-} from 'vouchington-tooling/postgres-test-faults'
-
-const { result, error } = await withPostgresQueryFailureForTest(
-  '/* orders:insert */', // exact leading block comment that marks the statement to fail
-  () => placeOrder().catch((err: unknown) => err), // absorb the injected error
-  { pools: [readPool, writePool], command: 'INSERT' },
-)
-// error.code === '25P02': PostgreSQL rejected the marked statement on an aborted transaction.
-```
-
-- `withPostgresQueryFailureForTest(marker, operation, options)` fails one marked statement on a
-  client leased from `options.pools` with the promise form of `pool.connect()` (the callback
-  overload is not instrumented), inside a transaction the operation began with `BEGIN`. A
-  division by zero aborts that transaction, so PostgreSQL itself answers `25P02`.
-- `withPostgresPoolQueryFailureForTest(marker, operation, options)` does the same for a marked
-  `pool.query({ text })` call: it leases a real client, aborts its transaction, and hands the client
-  to the unchanged `pg.Pool#query` core.
-- Both resolve to `{ result, error }` only when the operation absorbs the injected `25P02` (catch
-  or translate it, and return the outcome as `result`). If the operation lets the error
-  propagate, the helper rejects with that error; it also rejects when the marked SQL never ran.
-  Observers give up after `timeoutMs` even when a query never settles; `signal` is checked between
-  steps, not inside a pending query. `options` is
-  `{ pools, command?, requestId?, isOwnedRequest?, endTimeoutMs? }`. A statement is owned by the
-  operation's async context, or by `requestId` when `isOwnedRequest(requestId)` returns true
-  (use it for work that runs outside that context, such as a request handler). Scopes are
-  serialized and cannot be nested.
-- `createPostgresLockObservers({ write, advisoryLockPool?, timeoutMs?, intervalMs? })` binds the
-  observers to your executors (any `({ text, values }) => Promise<{ rows }>`, for example
-  `query => pool.query(query)`), with defaults of 5000 ms and 10 ms. It returns
-  `getTestPostgresBackendProcessId(executor)`, `getTestPostgresAdvisoryLockHolderProcessId({ key,
-  mode?, namespace? })`, `waitForTestPostgresLockWaiter(holderPid, marker, observer?, onDiagnostic?,
-  signal?, waiterPid?)` and `waitForTestPostgresBlockedLockChain(holderPid, directMarker,
-  blockedMarkers, observer?)`. The waiters poll `pg_stat_activity` and `pg_blocking_pids`; the
-  observer is `'write'`, `'advisoryLock'` or a reserved executor.
-
-- `options.matchesValues(values)` narrows a fault to the marked statement whose bound `values`
-  satisfy the predicate (both fault helpers).
-- `withTestOwnedPostgresWait(options, action)` proves a real lock wait. `action` receives
-  `waitForLock(operation)`; call it once with the promise of the operation that must queue. Every
-  checkout of `options.pool` by the action (or by `requestId` when `isOwnedRequest(requestId)` is
-  true) is captured, promise or callback form. The wait is admitted only after PostgreSQL's own
-  `log_lock_waits` notice for the identified lock plus a `pg_locks` / `pg_blocking_pids` snapshot
-  taken on a connection from `options.observerPool`. `options` is `{ pool, observerPool,
-  holderProcessId, lock, queryMarker, releaseHolder, requestId?, isOwnedRequest?, notice? }` where
-  `lock` is `{ kind: 'advisory', key, namespace?, holderMode?, waiterMode? }`, `{ kind:
-  'advisory32', key }`, `{ kind: 'relation', name, waiterMode }` or `{ kind: 'transaction' }`.
-  `notice` is `{ eligible?, applicationNamePrefix?, serverVersionNum?, setupHint? }`; the observed
-  session needs `SET` privilege on `log_lock_waits` and `deadlock_timeout`, English notices and,
-  by default, PostgreSQL 18 (`serverVersionNum: { min, max }` overrides it).
-- `createTestPostgresMultiWait(pools)` does the same for several concurrent waiters:
-  `start(options, action)` resolves to `{ operation, waitForLock(), waiterProcessId() }`; dispose it
-  with `await using` (or at the end of the test). It uses vitest's `onTestFinished`.
-- Building blocks: `observePostgresLockNotice`, `observeTestAdvisoryLockNotice`,
-  `observeTestTransactionLockNotice` (session settings are restored on `close()`),
-  `createTestPostgresClientLoan`, `reserveTestPostgresObserver(pool)`,
-  `discardTestPostgresClient`, `getTestOwnedPostgresLock` and `assertTestOwnedPostgresWait`.
-- `abortTestPostgresTransaction(client)` poisons the transaction already begun on `client` with a
-  real division by zero so later statements answer `25P02`.
-- `runPoolObservationExclusively(operation)` is the queue the two helpers above share. Wrap your own
-  fault injection or pool observation in it so it never overlaps theirs on the same pool; it
-  rejects when nested.
-- Additional test-only PostgreSQL fault, observation, and pool helpers on the same subpath:
-  `acquireTestPostgresAdvisoryLock`, `observeTestPostgresLockQuery`, `createTestPostgresLockWaiter`,
-  `testBlockedBackendHoldsRelation`, `clientQueryText`, `tapClientQueries`,
-  `observeTestPostgresQueryPools`, `observeTestPostgresClientQueries`,
-  `observePostgresReadRoutingForTest`, `createTestPostgresConnectionWaitPool`, `extractSqlStatement`,
-  `rejectQuery`, `withRejectedPostgresQueryForTest`, `withForcedTransactionRollbackForTest`,
-  `withFailingTransactionQueryOptionsForTest`, `interceptPostgresTransactionsForTest`,
-  `rewritePostgresTransactionRowsForTest`, `afterNextPostgresCommitForTest`,
-  `afterPostgresTransactionQueryForTest`, `beforePostgresTransactionQueryForTest`,
-  `interceptPostgresTransactionQueriesForTest`, `rejectPostgresReadForTest`,
-  `rejectPostgresWriteForTest`, `rejectNextPostgresTransactionForTest`,
-  `answerPostgresReadsForTest`, `answerPostgresWritesForTest`, `runAfterPostgresWriteForTest`,
-  `observePostgresWritesForTest`, `readTestDatabaseTimestamp`, `getPublicBaseTableNamesForTest`,
-  `installPsqlPoolSocketTracking`, and `registerPsqlPoolMetrics`.
+Import pool faults, lock observers, executor helpers and their types directly from
+`@vouchington/postgres/testing`. Use its `runPoolObservationExclusively` when instrumenting
+a shared pool so observations serialize with the platform fault helpers.
 
 ## Shared-database scope guard (test-only)
 

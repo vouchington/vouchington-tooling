@@ -131,11 +131,6 @@
       "import": "./dist/markdown-canonical-children/index.mjs",
       "default": "./dist/markdown-canonical-children/index.mjs"
     },
-    "./provider-replay": {
-      "types": "./dist/provider-replay/index.d.mts",
-      "import": "./dist/provider-replay/index.mjs",
-      "default": "./dist/provider-replay/index.mjs"
-    },
     "./scc-complexity": {
       "types": "./dist/scc-complexity/index.d.mts",
       "import": "./dist/scc-complexity/index.mjs",
@@ -311,16 +306,14 @@
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",
     "@playwright/test": "1.65.2",
-    "@types/pg": "8.23.1",
     "@types/picomatch": "^4.0.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vouchington/postgres": "0.6.3",
+    "@vouchington/postgres": "0.6.4",
     "@vouchington/worker-runtime": "0.3.2",
     "glide-mq": "^0.20.0",
     "next": "16.5.0",
     "no-mistakes": "0.109.136",
-    "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "smol-toml": "1.9.1",
@@ -328,11 +321,10 @@
   },
   "peerDependencies": {
     "@playwright/test": ">=1.64.1",
-    "@vouchington/postgres": ">=0.1.0",
+    "@vouchington/postgres": ">=0.6.4",
     "@vouchington/worker-runtime": ">=0.2.1",
     "next": ">=15",
     "no-mistakes": "*",
-    "pg": ">=8",
     "react": ">=18",
     "typescript": ">=5",
     "vitest": ">=5"
@@ -345,9 +337,6 @@
       "optional": true
     },
     "no-mistakes": {
-      "optional": true
-    },
-    "pg": {
       "optional": true
     },
     "react": {

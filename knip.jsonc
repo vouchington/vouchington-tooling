@@ -26,7 +26,6 @@
         "src/shared-context/index.mts!",
         "src/gha-artifacts-cleanup/index.mts!",
         "src/agent-issue-labels/index.mts!",
-        "src/provider-replay/index.mts!",
         "src/host-storage/index.mts!",
         "src/pg-schema-snapshot/index.mts!",
         "src/postgres-test-faults/index.mts!",
