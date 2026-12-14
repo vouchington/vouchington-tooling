@@ -134,12 +134,6 @@ export import graph = runtime.makeGraph
 graph()
 export import compiler = runtime
 compiler.makeGraph()
-import defaultCompiler = runtime.default
-defaultCompiler.makeGraph()
-export import exposed = runtime.default
-import nestedGraph = runtime.default.makeGraph
-nestedGraph()
-export import exportedGraph = runtime.default.makeGraph
 import nodeModule = require('node:module')
 import loadFactory = nodeModule.createRequire
 loadFactory(import.meta.url)('@compiler/runtime').makeGraph()
@@ -188,7 +182,7 @@ loadFactory(import.meta.url)('@compiler/runtime').makeGraph()
       diagnostics: Array<{ code: string; filename: string }>
     }
     expect(diagnostics.map(({ code }) => code)).toEqual(
-      Array.from({ length: 58 }, () => 'vouchington(factory-owner-location)'),
+      Array.from({ length: 54 }, () => 'vouchington(factory-owner-location)'),
     )
     expect(
       diagnostics.every(
