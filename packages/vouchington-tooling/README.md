@@ -94,7 +94,13 @@ Packages come from the arguments, or from `GHCR_PACKAGES` (space separated) when
   images past the newest `GHCR_KEEP_MAIN` (30) commits reachable from `HEAD`, unreachable images
   idle for `GHCR_UNMERGED_MIN_AGE_DAYS` (7) days, and attestation/platform attachments that
   outlive every surviving image. A package that does not exist (HTTP 404) is skipped. This mode
-  is a dry run unless `--apply` is passed.
+  is a dry run unless `--apply` is passed. Use `--plan-only` to explicitly preview the same
+  budget without allowing `--apply`. Set `GHCR_DELETE_LIMIT` (1–200, unset for unlimited)
+  and `GHCR_DELETE_BUDGET_SECONDS` to bound the run across all packages, including planning
+  time. Each round takes one version per nonempty package, oldest first. Each package
+  queues expired images before orphan attachments. Output includes each package's remaining
+  eligible count after the planned or actual deletions. Count-limited runs pause one second
+  after each successful deletion.
 
 Both strategies retry a GitHub API response of HTTP 429 or 5xx, `GHCR_API_ATTEMPTS` (4) attempts
 in all, waiting `GHCR_API_RETRY_DELAY` (2) seconds and doubling each time. A delete that returns

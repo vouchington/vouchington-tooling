@@ -37,11 +37,14 @@ keep_main="${GHCR_KEEP_MAIN:-30}"
 min_age_days="${GHCR_UNMERGED_MIN_AGE_DAYS:-7}"
 main_history=false
 apply=''
+plan_only=false
+requested_apply=false
 
 packages=()
 for argument in "$@"; do
   case "$argument" in
-    --apply) apply=true ;;
+    --apply) apply=true; requested_apply=true ;;
+    --plan-only) plan_only=true ;;
     --dry-run) apply=false ;;
     --main-history) main_history=true ;;
     --*)
@@ -53,6 +56,10 @@ for argument in "$@"; do
 done
 if [ "${#packages[@]}" -eq 0 ] && [ -n "${GHCR_PACKAGES:-}" ]; then
   read -r -a packages <<< "$GHCR_PACKAGES"
+fi
+if [ "$plan_only" = true ] && { [ "$main_history" != true ] || [ "$requested_apply" = true ]; }; then
+  echo 'ghcr-package-retention: --plan-only requires --main-history and excludes --apply' >&2
+  exit 2
 fi
 if [ -z "$apply" ]; then
   if [ "$main_history" = true ]; then apply=false; else apply=true; fi
@@ -84,7 +91,7 @@ case "$OWNER_TYPE" in
 esac
 
 if [ "${#packages[@]}" -eq 0 ]; then
-  echo "usage: ghcr-package-retention.sh [--main-history] [--apply|--dry-run] <url-encoded-package>..." >&2
+  echo "usage: ghcr-package-retention.sh [--main-history] [--apply|--dry-run|--plan-only] <url-encoded-package>..." >&2
   exit 2
 fi
 

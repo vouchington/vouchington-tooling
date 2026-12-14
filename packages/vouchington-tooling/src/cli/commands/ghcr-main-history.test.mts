@@ -130,7 +130,7 @@ case "$url" in
     default='{}'
     ;;
 esac
-out="${join(root, 'manifest.out')}"
+out="${join(root, 'manifest.out')}.$$"
 jq -e --arg key "$key" --argjson default "$default" '.[$key] // $default' "${join(root, 'registry.json')}" > "$out"
 if jq -e 'type == "string"' "$out" > /dev/null; then
   case "$(jq -r . "$out")" in
@@ -214,6 +214,60 @@ describe('ghcr-package-retention --main-history', { timeout: 60_000 }, () => {
     expect(deleted(context)).toEqual(['orgs/acme/packages/container/api/versions/2'])
   })
 
+  it('previews and applies the same oldest-first rounds under one limit', () => {
+    const expired = (id: number, age: number) => version(id, [`sha-${sha(id)}`], days(age))
+    const context = setup({
+      api: [expired(3, 20), expired(1, 40), expired(2, 30)],
+      web: [expired(4, 10)],
+      empty: [],
+    })
+    const env = { GHCR_PACKAGES: 'web empty api', GHCR_DELETE_LIMIT: '3' }
+    const preview = run(context, ['--plan-only'], env)
+    expect(preview.status).toBe(0)
+    expect(preview.stdout.match(/\w+: would delete \d+/g)).toEqual([
+      'api: would delete 1',
+      'web: would delete 4',
+      'api: would delete 2',
+    ])
+    expect(preview.stdout).toContain('api: 1 eligible version(s) remaining')
+    expect(preview.stdout).toContain('web: 0 eligible version(s) remaining')
+    expect(preview.stdout).toContain('empty: 0 eligible version(s) remaining')
+    expect(deleted(context)).toEqual([])
+    const applied = run(context, ['--apply'], env)
+    expect(applied.status).toBe(0)
+    expect(applied.stdout).toContain('api: 1 eligible version(s) remaining')
+    expect(deleted(context)).toEqual([
+      'orgs/acme/packages/container/api/versions/1',
+      'orgs/acme/packages/container/web/versions/4',
+      'orgs/acme/packages/container/api/versions/2',
+    ])
+  })
+
+  it('retains noncanonical tags, recently updated images and attachments within the margin', () => {
+    const context = setup({
+      api: [
+        version(1, ['sha-abcd'], days(20)),
+        version(2, [`sha-${sha(2)}`, 'latest'], days(20)),
+        version(3, [`sha-${sha(3)}`], days(20), days(1)),
+        version(4, [], days(21)),
+        version(5, [], days(22)),
+      ],
+    })
+    const result = run(context, ['--plan-only', 'api'])
+    expect(result.status).toBe(0)
+    expect(result.stdout.match(/would delete \d+/g)).toEqual(['would delete 5'])
+    expect(deleted(context)).toEqual([])
+  })
+
+  it('rejects conflicting modes and invalid limits before deleting', () => {
+    const context = setup({ api: [version(1, [`sha-${sha(1)}`])] })
+    expect(run(context, ['--plan-only', '--apply', 'api']).status).toBe(2)
+    for (const limit of ['0', '201', 'many']) {
+      expect(run(context, ['--apply', 'api'], { GHCR_DELETE_LIMIT: limit }).status).toBe(2)
+    }
+    expect(deleted(context)).toEqual([])
+  })
+
   it('skips missing packages and fails on other listing errors', () => {
     const context = setup({ gone: 'HTTP 404: Not Found (HTTP 404)', broken: 'HTTP 500 (HTTP 500)' })
     const skipped = run(context, ['gone'])
@@ -264,6 +318,7 @@ describe('ghcr-package-retention --main-history', { timeout: 60_000 }, () => {
       GHCR_API_RETRY_DELAY: '1',
     })
     expect(stopped.status).toBe(0)
+    expect(stopped.stdout).toContain('api: 1 eligible version(s) remaining')
     expect(stopped.stdout).toContain('Deleted 0 version(s).')
     expect(stopped.stdout).toContain('::notice::Stopped deleting')
     expect(deleted(context)).toEqual([])
