@@ -16,11 +16,9 @@ describe('dependency-license-policy subpath', () => {
     })
   })
 
-  it('re-exports only the high-level collection and policy surface', () => {
+  it('re-exports only the high-level collection and parsing surface', () => {
     expect(Object.keys(dependencyLicensePolicy).toSorted()).toEqual([
       'collectPnpmLicenseReport',
-      'evaluatePackageLicenseExpression',
-      'evaluatePnpmLicenseReport',
       'parsePnpmLicenseReport',
     ])
   })

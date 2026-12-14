@@ -503,10 +503,7 @@ import {
 } from 'vouchington-tooling/ast-grep-config-parity'
 import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { runCiLocal } from 'vouchington-tooling/ci-local'
-import {
-  collectPnpmLicenseReport,
-  evaluatePnpmLicenseReport,
-} from 'vouchington-tooling/dependency-license-policy'
+import { collectPnpmLicenseReport } from 'vouchington-tooling/dependency-license-policy'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'
 import { checkPublicSourceLiterals } from 'vouchington-tooling/public-source-literals'
 import { runAstGrepExamples } from 'vouchington-tooling/ast-grep-examples'
@@ -723,10 +720,10 @@ store, and workspace cleanup removes every downloaded package when the audit suc
 without changing the developer's pnpm store. The exported options no longer accept a `storeDir`
 override because caller-owned paths cannot be safely removed; callers that provide a custom
 `prepareWorkspace` own the returned workspace and its nested store lifecycle.
-Pass explicit denied SPDX IDs and prefixes, exact aliases, and justified allowlist scopes to
-`evaluatePnpmLicenseReport`. Unknown, malformed, and custom SPDX references fail closed. Allowlist
-scopes are either intentionally global or an exact package-name set; the library returns structured
-violations and does not format CI-provider diagnostics.
+Write the returned report as JSON and point the no-mistakes `dependency-license-policy` rule
+at that file with `inputPath`. Configure denied SPDX IDs, prefixes, aliases and exceptions in the
+consumer. Set `rejectCustomLicenseReferences: true` with no-mistakes 0.109.137 or newer to reject
+custom references even in expressions that also offer a permissive alternative.
 When present, the repository `.npmrc` is copied into the owner-private temporary workspace so pnpm
 can authenticate to the same registries. The workspace and its package store are removed when the
 audit finishes, when the process receives SIGINT, SIGTERM, or SIGHUP, and on the next audit if the
