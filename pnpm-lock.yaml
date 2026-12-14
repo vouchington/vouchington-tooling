@@ -25,8 +25,8 @@ importers:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-plugin-no-mistakes:
-        specifier: ^0.109.136
-        version: 0.109.136(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.0.2)
+        specifier: ^0.109.138
+        version: 0.109.138(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.0.2)
       github-actionlint:
         specifier: ^1.7.12
         version: 1.7.12
@@ -318,6 +318,10 @@ packages:
 
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
+
+  '@csstools/css-tokenizer@4.0.3':
+    resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==}
+    engines: {node: '>=20.19.0'}
 
   '@emnapi/core@1.11.2':
     resolution: {integrity: sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA==}
@@ -2104,8 +2108,8 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-plugin-no-mistakes@0.109.136:
-    resolution: {integrity: sha512-X9UdOiajj1fmR2RGhEI9e2E/gjKNy2vkIY7gYSFaDYTepmC/YCC4by5Y/uMMY9JMI1FFzU92wAQRjYGB0QEopA==}
+  eslint-plugin-no-mistakes@0.109.138:
+    resolution: {integrity: sha512-R6LvN+lHokgts50KUWEax9RrhhQssCXrFrCADwFVYQa0FM2yMcIwPuH8zgA9/dwheUNenhxU/a36CnOUsBhglQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@typescript-eslint/parser': '>=8'
@@ -3746,6 +3750,8 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
+  '@csstools/css-tokenizer@4.0.3': {}
+
   '@emnapi/core@1.11.2':
     dependencies:
       '@emnapi/wasi-threads': 1.2.2
@@ -5019,8 +5025,9 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-no-mistakes@0.109.136(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.0.2):
+  eslint-plugin-no-mistakes@0.109.138(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.0.2):
     dependencies:
+      '@csstools/css-tokenizer': 4.0.3
       eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
       shell-quote: 1.12.0
     optionalDependencies:
