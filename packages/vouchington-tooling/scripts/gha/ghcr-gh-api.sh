@@ -58,5 +58,6 @@ ghcr_delete() {
 ghcr_budget_spent() {
   local budget="${GHCR_DELETE_BUDGET_SECONDS:-0}"
   case "$budget" in '' | *[!0-9]*) budget=0 ;; esac
-  [ "$budget" -gt 0 ] && [ "$SECONDS" -ge "$budget" ]
+  # Previews add the seconds they would have spent pacing deletes.
+  [ "$budget" -gt 0 ] && [ "$((SECONDS + ${1:-0}))" -ge "$budget" ]
 }
