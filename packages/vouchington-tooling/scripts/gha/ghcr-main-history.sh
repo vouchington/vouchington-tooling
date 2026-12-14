@@ -69,12 +69,14 @@ prune_main_history() {
        candidates: ($old_main + $unmerged + $orphans | map({id, name, reason, created_at,
          tags: (tags | if length == 0 then "<untagged>" else join(",") end)}))}'
   # Keep registry walks independent so planning doesn't consume the whole time budget.
-  local i pid failed=0
+  printf '%s\n' "${packages[@]}" | awk '!seen[$0]++' > "$work/packages"
+  local package pid failed=0
   local -a pids
-  for i in "${!packages[@]}"; do
-    plan_package "${packages[i]}" "$work/$i" &
-    pids[i]=$!
-  done
+  pids=()
+  while IFS= read -r package; do
+    plan_package "$package" "$work/${#pids[@]}" &
+    pids+=("$!")
+  done < "$work/packages"
   for pid in "${pids[@]}"; do
     wait "$pid" || failed=1
   done
@@ -84,9 +86,9 @@ prune_main_history() {
   jq -sr 'transpose[] | map(select(. != null)) | sort_by(.created_at, .id, .pkg)[]
     | "\(.pkg) \(.id) \(.tags) \(.reason)"' "$work"/*/items > "$work/order"
 
-  local count=0 package id tags reason
+  local count=0 pause_seconds=0 id tags reason
   while read -r package id tags reason; do
-    if { [ -n "$limit" ] && [ "$count" -ge "$limit" ]; } || ghcr_budget_spent; then
+    if { [ -n "$limit" ] && [ "$count" -ge "$limit" ]; } || ghcr_budget_spent "$pause_seconds"; then
       echo "::notice::Stopped deleting at the cleanup budget. Remaining versions carry over."
       break
     fi
@@ -99,12 +101,13 @@ prune_main_history() {
       echo "$package: deleted $id $tags ($reason)"
       if [ -n "$limit" ]; then sleep 1; fi
     else
+      # Account for mandatory pacing without sleeping during previews.
+      if [ -n "$limit" ]; then pause_seconds=$((pause_seconds + 1)); fi
       echo "$package: would delete $id $tags ($reason)"
     fi
     count=$((count + 1))
   done < "$work/order"
 
-  printf '%s\n' "${packages[@]}" > "$work/packages"
   awk -v done_count="$count" '
     NR == FNR { pkg[NR] = $0; n++; next }
     FNR > done_count { left[$1]++ }

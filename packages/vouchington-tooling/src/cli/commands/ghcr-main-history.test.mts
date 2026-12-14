@@ -221,7 +221,7 @@ describe('ghcr-package-retention --main-history', { timeout: 60_000 }, () => {
       web: [expired(4, 10)],
       empty: [],
     })
-    const env = { GHCR_PACKAGES: 'web empty api', GHCR_DELETE_LIMIT: '3' }
+    const env = { GHCR_PACKAGES: 'web empty api api', GHCR_DELETE_LIMIT: '3' }
     const preview = run(context, ['--plan-only'], env)
     expect(preview.status).toBe(0)
     expect(preview.stdout.match(/\w+: would delete \d+/g)).toEqual([
@@ -241,6 +241,20 @@ describe('ghcr-package-retention --main-history', { timeout: 60_000 }, () => {
       'orgs/acme/packages/container/web/versions/4',
       'orgs/acme/packages/container/api/versions/2',
     ])
+  })
+
+  it('charges mandatory pauses against the preview time budget', () => {
+    const context = setup({
+      api: Array.from({ length: 10 }, (_, id) => version(id, [`sha-${sha(id)}`])),
+    })
+    const result = run(context, ['--plan-only', 'api'], {
+      GHCR_DELETE_LIMIT: '10',
+      GHCR_DELETE_BUDGET_SECONDS: '3',
+    })
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('::notice::Stopped deleting')
+    expect(result.stdout).toMatch(/api: [7-9] eligible version/)
+    expect(deleted(context)).toEqual([])
   })
 
   it('retains noncanonical tags, recently updated images and attachments within the margin', () => {
