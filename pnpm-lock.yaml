@@ -129,8 +129,8 @@ importers:
         specifier: 16.5.1
         version: 16.5.1(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       no-mistakes:
-        specifier: 0.109.136
-        version: 0.109.136(vitest@5.1.2)
+        specifier: 0.109.139
+        version: 0.109.139(vitest@5.1.2)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -2785,30 +2785,30 @@ packages:
       sass:
         optional: true
 
-  no-mistakes-darwin-arm64@0.109.136:
-    resolution: {integrity: sha512-gZSGpEw/AR6B0hbw9JIkm263mMo0JIK1Hv5YczfKdgtPGad5jY3YibsUIfZeqWMroqnJfDuvVaHUB3xIxHsl3A==}
+  no-mistakes-darwin-arm64@0.109.139:
+    resolution: {integrity: sha512-0OzbQMIGjFLAZFlk/gxfMNosex6TT9h9ERRil4pN4eSrE06Yn3PrYr6FQi6wE9BGAVqzQxxU1Zo3z95J3f4zog==}
     cpu: [arm64]
     os: [darwin]
 
-  no-mistakes-linux-arm64-gnu@0.109.136:
-    resolution: {integrity: sha512-CRuB32kkVxJ0dbKllgbSaDQq4w+pjWeblwGMk/0KFZ++zPWGEV8RG6UEQxLF2Viz8F8zqYzIwONYE7QVcRURJA==}
+  no-mistakes-linux-arm64-gnu@0.109.139:
+    resolution: {integrity: sha512-5iP2HzsF04pAjqhmx4TvC1u4tVFKyE2UeM0b/vjZsgmHzlwoubhsgdyeGFO+xgReP4TC6JwDNmtyvEM5XRBZqA==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-linux-x64-gnu@0.109.136:
-    resolution: {integrity: sha512-xXSFaTvGkT+30rjfJ3BuEDfUYfyyTb1O/CYqP5wm/Tqw5yJpHXJ5eal7Xp6hq93P2JtserDCodL9+8zxtVgmug==}
+  no-mistakes-linux-x64-gnu@0.109.139:
+    resolution: {integrity: sha512-JUS6rUm6ByTMPqrORbjtnu2dwdPqAYS/AYHhAlQ5fhHLEWlQ92Uh1cR8rtGhEgSQcJU8Xtg0H4wF9dTgmPGf6w==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-win32-x64-msvc@0.109.136:
-    resolution: {integrity: sha512-RcP12cOm62aMlRr7ZWpjEtviazclXLw5sATL5n2PenGOf2aTRZbfaK7EqlvZop5/YsX2hrLN+uOMi95RVNruYg==}
+  no-mistakes-win32-x64-msvc@0.109.139:
+    resolution: {integrity: sha512-UpEWAM+kcW/62nitg7Ia8z5WlqrlyJNZpvtkhpSGkK06c/LgP4MrYdXVsCQmutUEMwRGrvfB8SprYvgoPIeNbQ==}
     cpu: [x64]
     os: [win32]
 
-  no-mistakes@0.109.136:
-    resolution: {integrity: sha512-puh6o70ApPVyBgBlyJGT76mpVdKI2nV0FYka2/JSwnkbgrYfwx8hmrF0lgV2mZKUYtuwdSLgA8zyZOWKwKuc/w==}
+  no-mistakes@0.109.139:
+    resolution: {integrity: sha512-STnz+hUK3JY9VGp10cpHiQ4PA1hK1bcaSxaZTC0wDXNEgmp6BCVEhzKkOW+OyjSqr2MzrEufv0Jp4/fp+xyU0A==}
     hasBin: true
     peerDependencies:
       vitest: ^5.0.3
@@ -5885,24 +5885,24 @@ snapshots:
       - '@types/node'
       - babel-plugin-macros
 
-  no-mistakes-darwin-arm64@0.109.136:
+  no-mistakes-darwin-arm64@0.109.139:
     optional: true
 
-  no-mistakes-linux-arm64-gnu@0.109.136:
+  no-mistakes-linux-arm64-gnu@0.109.139:
     optional: true
 
-  no-mistakes-linux-x64-gnu@0.109.136:
+  no-mistakes-linux-x64-gnu@0.109.139:
     optional: true
 
-  no-mistakes-win32-x64-msvc@0.109.136:
+  no-mistakes-win32-x64-msvc@0.109.139:
     optional: true
 
-  no-mistakes@0.109.136(vitest@5.1.2):
+  no-mistakes@0.109.139(vitest@5.1.2):
     optionalDependencies:
-      no-mistakes-darwin-arm64: 0.109.136
-      no-mistakes-linux-arm64-gnu: 0.109.136
-      no-mistakes-linux-x64-gnu: 0.109.136
-      no-mistakes-win32-x64-msvc: 0.109.136
+      no-mistakes-darwin-arm64: 0.109.139
+      no-mistakes-linux-arm64-gnu: 0.109.139
+      no-mistakes-linux-x64-gnu: 0.109.139
+      no-mistakes-win32-x64-msvc: 0.109.139
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.3.4(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   node-stream-zip@1.16.0: {}
