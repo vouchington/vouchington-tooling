@@ -105,7 +105,7 @@ compiler.createProgram(files, options)`,
 ts.createProgram(files, options)`,
   },
   {
-    file: 'backend/test-helpers/api-fixtures/nested/virtual-program.mts',
+    file: 'backend/test-helpers/api-fixtures/nested/compiler.mts',
     code: `import ts from 'typescript'
 ts.createProgram(files, options)`,
   },
@@ -251,13 +251,6 @@ describe('vouchington/typescript-program-location', () => {
               ],
               owners: ['backend/test-helpers/api-fixtures/backend-program.mts'],
               include: ['backend/test-helpers/api-fixtures/**/*.mts'],
-              virtualMatrix: {
-                moduleBasename: 'virtual-program',
-                builder: 'buildVirtualProgramMatrix',
-                testModule: 'vitest',
-                testHook: 'beforeAll',
-                allowLifecycleFiles: ['backend/test-helpers/api-fixtures/virtual-program.test.mts'],
-              },
             },
           ],
         },
