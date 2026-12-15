@@ -277,3 +277,76 @@ describe('validateResponseContract', () => {
     ).toEqual(expect.arrayContaining([expect.objectContaining({ path: '$', kind: 'type' })]))
   })
 })
+
+describe('response validation against explicit schemas', () => {
+  it.each(['constructor', 'toString', '__proto__'])('handles the own JSON key %s', (key) => {
+    const body: unknown = JSON.parse(`{"${key}":1}`)
+    const schema: ContractSchema = {
+      root: { type: 'object', properties: {}, additionalProperties: false },
+      definitions: {},
+    }
+    expect(validateResponseContract(schema, body)).toEqual([
+      expect.objectContaining({ kind: 'unexpected' }),
+    ])
+    const declared: ContractSchema = {
+      root: {
+        type: 'object',
+        properties: { [key]: { required: true, schema: { type: 'number' } } },
+        additionalProperties: false,
+      },
+      definitions: {},
+    }
+    expect(validateResponseContract(declared, body)).toEqual([])
+    expect(validateResponseContract(declared, {})).toEqual([
+      expect.objectContaining({ kind: 'missing-required' }),
+    ])
+    expect(validateResponseContract(declared, { [key]: false })).toEqual([
+      expect.objectContaining({ kind: 'type' }),
+    ])
+  })
+
+  it('rejects items in an empty tuple', () => {
+    const schema: ContractSchema = {
+      root: { type: 'tuple', items: [], optionalItems: 0 },
+      definitions: {},
+    }
+    expect(validateResponseContract(schema, [])).toEqual([])
+    expect(validateResponseContract(schema, [null])).not.toEqual([])
+  })
+
+  it('normalizes paths in optional arrays and dictionaries', () => {
+    const item = {
+      type: 'object',
+      properties: { id: { required: true, schema: { type: 'string' } } },
+      additionalProperties: false,
+    } as const
+    const schema: ContractSchema = {
+      root: {
+        type: 'object',
+        properties: {
+          rows: { required: false, schema: { type: 'array', items: item } },
+          byId: {
+            required: false,
+            schema: { type: 'object', properties: {}, additionalProperties: item },
+          },
+        },
+        additionalProperties: false,
+      },
+      definitions: {},
+    }
+    expect(validateResponseContract(schema, {})).toEqual([])
+    expect(
+      validateResponseContract(schema, {
+        rows: [{ extra: true }],
+        byId: { dynamic: { extra: 1 } },
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: '$.rows[*].id', kind: 'missing-required' }),
+        expect.objectContaining({ path: '$.rows[*].extra', kind: 'unexpected' }),
+        expect.objectContaining({ path: '$.byId{*}.id', kind: 'missing-required' }),
+        expect.objectContaining({ path: '$.byId{*}.extra', kind: 'unexpected' }),
+      ]),
+    )
+  })
+})
