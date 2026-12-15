@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { getCallRowTypeFacts } from './type-query-call.mts'
 import { getExportedTypeFacts } from './type-query.mts'
 import ts from './typescript-api.mts'
-import { buildVirtualProgramMatrix } from './virtual-program.mts'
+import { createQueryFixture } from './type-query.test-helpers.mts'
 
-const matrix = buildVirtualProgramMatrix(import.meta, {
+const { program, contracts, calls } = createQueryFixture({
   contracts: `export interface IndexedRow { [key: string]: number }
 export interface NumberIndexedRow { [index: number]: boolean }
 export interface MixedIndexedRow { [key: string]: string | number; [index: number]: number }
@@ -14,9 +14,6 @@ export interface NonFiniteIndexedRow { [key: string]: string | number; [index: n
 declare const mixed: { [key: string]: string | number; [index: number]: number }
 readStringIndexedRows(); mixed[NaN]; mixed[Infinity]; mixed[-Infinity]; mixed[-0]; mixed['01']`,
 })
-const program = matrix.program
-const contracts = matrix.sourceFile('contracts').fileName
-const calls = matrix.sourceFile('calls')
 
 describe('type-query index signatures', () => {
   it('uses applicable number and string index signatures for requested properties', () => {

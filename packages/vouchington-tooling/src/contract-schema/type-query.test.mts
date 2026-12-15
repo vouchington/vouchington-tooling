@@ -7,9 +7,13 @@ import { describe, expect, it } from 'vitest'
 import { getCallRowTypeFacts } from './type-query-call.mts'
 import { getExportedTypeFacts } from './type-query.mts'
 import ts from './typescript-api.mts'
-import { buildVirtualProgramMatrix } from './virtual-program.mts'
+import { createQueryFixture } from './type-query.test-helpers.mts'
 
-const matrix = buildVirtualProgramMatrix(import.meta, {
+const {
+  program,
+  contracts,
+  calls: callSource,
+} = createQueryFixture({
   contracts: `export interface Entity { id: string; title: string }
 type Projected = { id: string }
 export { Projected as RowAlias }
@@ -62,9 +66,7 @@ pair<number, { id: string }>()
 readAny()
 readAnyRows(); readNever(); readDirectNever(); readPromiseNever()`,
 })
-const program = matrix.program
-const contracts = matrix.sourceFile('contracts').fileName
-const calls = matrix.sourceFile('calls').fileName
+const calls = callSource.fileName
 const entity = { fileName: contracts, exportName: 'Entity' }
 const rowAlias = { fileName: contracts, exportName: 'RowAlias' }
 

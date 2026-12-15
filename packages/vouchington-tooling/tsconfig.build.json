@@ -9,6 +9,7 @@
   "include": ["src/**/*.mts"],
   "exclude": [
     "src/**/*.test.mts",
+    "src/contract-schema/type-query.test-helpers.mts",
     "src/scc-complexity/repo-cli.mts",
     "src/scc-complexity/repo-gate.mts"
   ]

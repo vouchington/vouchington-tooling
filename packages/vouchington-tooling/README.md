@@ -16,7 +16,7 @@ declaration name, route label, factory pattern, and exception.
 npm install vouchington-tooling
 # optional, only if you import vouchington-tooling/sql-ast
 npm install @libpg-query/parser
-# optional, if you import vouchington-tooling/contract-schema, finite-enum-ripple,
+# optional, for compiler-build, contract-schema type queries, finite-enum-ripple,
 # or post-publication-inventory
 # (classic compiler API; typescript@7's package root is version-only)
 npm install @typescript/typescript6
@@ -478,10 +478,7 @@ import {
   createPostgresReplayContextFromSchema,
   projectGeneratedArbiterInput,
 } from 'vouchington-tooling/pg-schema-snapshot'
-import {
-  extractResponseContracts,
-  validateResponseContract,
-} from 'vouchington-tooling/contract-schema'
+import { validateResponseContract } from 'vouchington-tooling/contract-schema'
 import {
   buildFixtureSchemaLock,
   validateFixtureContracts,
