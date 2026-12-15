@@ -32,12 +32,6 @@ describe('typescript-program-location options', () => {
     expect(visitors(OPTIONS, '/repo/src/owner.js')).toEqual({})
   })
 
-  it('requires explicit virtual matrix lifecycle data', () => {
-    expect(visitors({ ...OPTIONS, virtualMatrix: null })).toEqual({})
-    expect(visitors({ ...OPTIONS, virtualMatrix: [] })).toEqual({})
-    expect(visitors({ ...OPTIONS, virtualMatrix: { moduleBasename: 'matrix-kit' } })).toEqual({})
-  })
-
   it('uses supplied module, factory, and owner names', async () => {
     const code = "import { makeGraph } from '@compiler/runtime'\nmakeGraph()\n"
     expect(messageIds(await lintRule('typescript-program-location', code, OPTIONS))).toEqual([
@@ -54,29 +48,6 @@ describe('typescript-program-location options', () => {
           OPTIONS,
         ),
       ),
-    ).toEqual([])
-  })
-
-  it('uses supplied virtual builder and lifecycle hook names', async () => {
-    const options = {
-      ...OPTIONS,
-      virtualMatrix: {
-        moduleBasename: 'matrix-kit',
-        builder: 'makeMatrix',
-        testModule: '@test-kit',
-        testHook: 'prepare',
-        allowLifecycleFiles: ['src/exempt.js'],
-      },
-    }
-    const code = `import { prepare } from '@test-kit'
-import { makeMatrix } from './matrix-kit.mts'
-prepare(() => makeMatrix(import.meta, input))
-makeMatrix(import.meta, input)`
-    expect(messageIds(await lintRule('typescript-program-location', code, options))).toEqual([
-      'constructionOwner',
-    ])
-    expect(
-      messageIds(await lintRule('typescript-program-location', code, options, 'src/exempt.js')),
     ).toEqual([])
   })
 })

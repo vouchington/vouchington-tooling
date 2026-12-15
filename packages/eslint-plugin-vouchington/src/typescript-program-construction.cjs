@@ -4,7 +4,6 @@ const { createRequireProvenance } = require('./create-require-provenance.cjs')
 const { createExportContainerTracker } = require('./rate-limiter-export-containers.cjs')
 const { createFactoryInvocation } = require('./typescript-program-invoked-factory.cjs')
 const { createValueTracker } = require('./rate-limiter-values.cjs')
-const { createVirtualMatrixTracker } = require('./typescript-virtual-matrix.cjs')
 const MESSAGE = 'Construct configured compiler factories only in an owner file.'
 function importDefinition(variable, specifierTypes, MODULES) {
   return variable?.defs?.find((definition) => {
@@ -39,11 +38,7 @@ function createTypescriptProgramConstructionRule({ findVariable, propertyName, u
     },
     create(context) {
       const sourceText = context.sourceCode.text
-      if (
-        ![...MODULES].some((moduleName) => sourceText.includes(moduleName)) &&
-        (!options.virtualMatrix || !sourceText.includes(options.virtualMatrix.moduleBasename))
-      )
-        return {}
+      if (![...MODULES].some((moduleName) => sourceText.includes(moduleName))) return {}
       const isExactRequireCall = createRequireProvenance({ findVariable, propertyName, unwrap })
       const factoryInvocation = createFactoryInvocation({
         context,
@@ -112,20 +107,12 @@ function createTypescriptProgramConstructionRule({ findVariable, propertyName, u
         propertyName,
         unwrap,
       }))
-      const virtualMatrix = createVirtualMatrixTracker({
-        context,
-        createValueTracker,
-        findVariable,
-        propertyName,
-        unwrap,
-        options: options.virtualMatrix,
-      })
       const containsRestrictedCapability = createExportContainerTracker({
         context,
         createValueTracker,
         findVariable,
-        isCapability: (node) => isFactoryValue(node) || virtualMatrix.isBuilderValue(node),
-        isNamespace: (node) => isNamespaceValue(node) || virtualMatrix.isNamespaceValue(node),
+        isCapability: isFactoryValue,
+        isNamespace: isNamespaceValue,
         propertyName,
         unwrap,
       })
@@ -137,17 +124,10 @@ function createTypescriptProgramConstructionRule({ findVariable, propertyName, u
       return {
         CallExpression(node) {
           reportFactoryInvocation(node)
-          if (virtualMatrix.isInvalidBuilderCall(node)) {
-            context.report({ messageId: 'constructionOwner', node })
-          }
         },
         ...factoryInvocation.executionVisitors(isFactoryValue, reportFactoryInvocation),
         ExportAllDeclaration(node) {
-          if (
-            MODULES.has(node.source?.value) ||
-            virtualMatrix.isVirtualProgramSource(node.source?.value)
-          )
-            reportExportedValue(node)
+          if (MODULES.has(node.source?.value)) reportExportedValue(node)
         },
         ExportDefaultDeclaration(node) {
           if (containsRestrictedCapability(node.declaration)) reportExportedValue(node)
@@ -160,16 +140,6 @@ function createTypescriptProgramConstructionRule({ findVariable, propertyName, u
               if (
                 specifier.exportKind !== 'type' &&
                 (imported === 'default' || FACTORIES.has(imported))
-              )
-                reportExportedValue(specifier)
-            }
-            return
-          }
-          if (node.source && virtualMatrix.isVirtualProgramSource(node.source.value)) {
-            for (const specifier of node.specifiers) {
-              if (
-                specifier.exportKind !== 'type' &&
-                (specifier.local?.name ?? specifier.local?.value) === options.virtualMatrix?.builder
               )
                 reportExportedValue(specifier)
             }

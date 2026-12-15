@@ -8,31 +8,6 @@ const FILE = 'backend/test-helpers/api-fixtures/followup-compiler.mts'
 
 export const followupInvalid: Fixture[] = [
   {
-    file: FILE.replace('compiler', 'virtual-namespace-call'),
-    code: `import * as virtualProgram from './virtual-program.mts'
-it('builds', () => virtualProgram.buildVirtualProgramMatrix(import.meta, sources))`,
-  },
-  {
-    file: FILE.replace('compiler', 'virtual-namespace-extracted'),
-    code: `import * as virtualProgram from './virtual-program.mts'
-const build = virtualProgram.buildVirtualProgramMatrix
-it('builds', () => build(import.meta, sources))`,
-  },
-  {
-    file: FILE.replace('compiler', 'virtual-namespace-export'),
-    code: `import * as virtualProgram from './virtual-program.mts'
-export { virtualProgram }`,
-  },
-  {
-    file: FILE.replace('compiler', 'virtual-vitest-shadow'),
-    code: `import * as vitest from 'vitest'
-import { buildVirtualProgramMatrix } from './virtual-program.mts'
-function register(vitest) {
-  vitest.beforeAll(() => buildVirtualProgramMatrix(import.meta, sources))
-}
-register(domainTests)`,
-  },
-  {
     file: FILE.replace('compiler', 'factory-object-export'),
     code: `import { createProgram } from 'typescript'
 const compilerApi = { createProgram }
@@ -40,7 +15,7 @@ export { compilerApi }`,
   },
   {
     file: FILE.replace('compiler', 'builder-array-default'),
-    code: `import { buildVirtualProgramMatrix as builder } from './virtual-program.mts'
+    code: `import { createProgram as builder } from 'typescript'
 export default [builder]`,
   },
   {
@@ -76,35 +51,13 @@ compilerApi.factory = createProgram`,
   },
   {
     file: FILE.replace('compiler', 'builder-late-export'),
-    code: `import { buildVirtualProgramMatrix as builder } from './virtual-program.mts'
+    code: `import { createProgram as builder } from 'typescript'
 export let compilerApi
 compilerApi = [builder]`,
-  },
-  {
-    file: FILE.replace('compiler', 'virtual-namespace-late-export'),
-    code: `import * as virtualProgram from './virtual-program.mts'
-export const compilerApi = {}
-compilerApi.builder = virtualProgram.buildVirtualProgramMatrix`,
   },
 ]
 
 export const followupValid: Fixture[] = [
-  {
-    file: FILE.replace('compiler', 'virtual-vitest-namespace'),
-    code: `import * as vitest from 'vitest'
-import * as virtualProgram from './virtual-program.mts'
-vitest.beforeAll(() =>
-  virtualProgram.buildVirtualProgramMatrix(import.meta, sources),
-)`,
-  },
-  {
-    file: FILE.replace('compiler', 'virtual-namespace-shadow'),
-    code: `import * as virtualProgram from './virtual-program.mts'
-function build(virtualProgram) {
-  return virtualProgram.buildVirtualProgramMatrix(import.meta, sources)
-}
-build(domainVirtualProgram)`,
-  },
   {
     file: FILE.replace('compiler', 'safe-compiler-container'),
     code: `import { flatten, SyntaxKind } from 'typescript'
@@ -138,12 +91,5 @@ compilerApi = { flatten: domainFlatten }`,
 export const compilerApi = {}
 compilerApi.factory = createProgram
 compilerApi.factory = domainCreateProgram`,
-  },
-  {
-    file: FILE.replace('compiler', 'virtual-namespace-late-kill'),
-    code: `import * as virtualProgram from './virtual-program.mts'
-export let compilerApi
-compilerApi = virtualProgram
-compilerApi = domainVirtualProgram`,
   },
 ]
