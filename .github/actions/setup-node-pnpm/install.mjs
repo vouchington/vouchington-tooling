@@ -157,10 +157,10 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
     return 1
   }
   const typicalMs = options.typicalSeconds * 1000
+  let note
   const noRoom = () => {
-    console.error(
-      `::error::setup-node-pnpm: deadline ${deadline.seconds}s cannot fit a ${options.typicalSeconds}s pnpm install retry (${host})`,
-    )
+    const reason = `deadline ${deadline.seconds}s cannot fit a ${options.typicalSeconds}s pnpm install retry`
+    console.error(`::error::setup-node-pnpm: ${note}; ${reason}`)
     return 1
   }
   for (let attempt = 1; attempt <= options.attempts; attempt++) {
@@ -185,7 +185,7 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
       if (code === undefined) return result.code
       reason = `failed with ${code}`
     }
-    const note = `pnpm install attempt ${attempt}/${options.attempts} ${reason} (${host})`
+    note = `pnpm install attempt ${attempt}/${options.attempts} ${reason} (${host})`
     if (attempt === options.attempts) {
       console.error(`::error::${note}; giving up`)
       return result.timedOut ? 1 : result.code

@@ -182,7 +182,7 @@ describe('install deadline arithmetic', () => {
     expect(code).toBe(1)
     expect(h.calls).toHaveLength(1)
     expect(err).toHaveBeenCalledWith(
-      '::error::setup-node-pnpm: deadline 180s cannot fit a 20s pnpm install retry (r.example)',
+      '::error::setup-node-pnpm: pnpm install attempt 1/2 timed out after 151s (r.example); deadline 180s cannot fit a 20s pnpm install retry',
     )
   })
 

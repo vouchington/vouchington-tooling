@@ -195,7 +195,9 @@ describe('setup-node-pnpm install.mjs', () => {
     })
     expect(result.code).toBe(1)
     expect(result.calls).toHaveLength(1)
-    expect(result.stderr).toContain('deadline 12s cannot fit a 10s pnpm install retry')
+    expect(result.stderr).toContain(
+      'pnpm install attempt 1/3 failed with ERR_PNPM_META_FETCH_FAIL (registry.npmjs.org); deadline 12s cannot fit a 10s pnpm install retry',
+    )
   })
 
   it('kills a hung attempt, warns, and retries with retry logging', async () => {
