@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 import { deadlineMessage, parseDeadline, registryHost } from './deadline.mjs'
+import { watchProgress } from './install-progress.mjs'
 import { networkFailureReason } from './network-errors.mjs'
 
 // pnpm 12 accepts only --fetch-timeout as a flag; the retry settings go through --config.*.
@@ -12,7 +13,6 @@ export const FETCH_FLAGS = [
   '--config.fetch-retry-maxtimeout=5000',
 ]
 
-// setTimeout fires immediately for delays above this.
 export const MAX_TIMER_MS = 2_147_483_647
 
 function positiveInteger(name, raw, fallback, max = Number.MAX_SAFE_INTEGER) {
@@ -46,7 +46,6 @@ export function parseOptions(env) {
   }
 }
 
-// Progress lines are the heartbeat, including on the first attempt.
 export function buildArgs(ignoreScripts) {
   return [
     'install',
@@ -89,7 +88,6 @@ export function runAttempt(
       stdio: ['inherit', 'pipe', 'pipe'],
       detached: platform !== 'win32',
     })
-    // Forward pnpm's output unchanged and keep only its tail to classify a failure.
     let output = ''
     for (const [stream, sink] of [
       [child.stdout, process.stdout],
@@ -114,7 +112,11 @@ export function runAttempt(
     }
     const idle = setTimeout(stop, timeoutMs)
     const hard = setTimeout(stop, endMs - Date.now() - graceMs)
+    const unwatch = watchProgress(child.pid, timeoutMs, () => {
+      if (!timedOut) idle.refresh()
+    })
     function clearTimers() {
+      unwatch()
       clearTimeout(idle)
       clearTimeout(hard)
       clearTimeout(killTimer)
@@ -132,7 +134,6 @@ export function runAttempt(
   })
 }
 
-// Output can extend an attempt up to this bound, leaving room for process cleanup.
 export function attemptLimitMs(options, deadline, now) {
   return deadline.endMs - now - options.graceMs
 }

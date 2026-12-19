@@ -21,7 +21,7 @@ inputs:
     description: 'Version file, relative to the workspace root, that selects the Node.js version'
     default: '.nvmrc'
   install-attempt-timeout-seconds:
-    description: 'Seconds without pnpm output before stopping an install attempt'
+    description: 'Seconds without output or observed byte progress before stopping an install attempt'
     default: '15'
   typical-install-seconds:
     description: 'Minimum install time left after backoff and cleanup to start a retry'
@@ -73,7 +73,7 @@ runs:
       run: node "$GITHUB_ACTION_PATH/download-pnpm.mjs"
     # No pnpm store cache: on hosted runners a fresh install is fast enough, and restoring and
     # saving the store costs more than it saves.
-    # Output resets only the idle timer. Both install modes share the original deadline.
+    # Output and byte progress reset only the idle timer. Both install modes share the original deadline.
     - name: pnpm install
       if: inputs.install-scripts != 'false'
       shell: bash

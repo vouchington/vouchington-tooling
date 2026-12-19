@@ -33,9 +33,12 @@ Pin these composite actions the same way as the others (full commit SHA, trailin
   The caller runs `actions/checkout` first.
   Downloads and install share `deadline-seconds` (270 by default). On upgrade,
   `install-attempt-timeout-seconds` changes from an 80-second fixed limit to a 15-second
-  inactivity limit. Existing overrides now measure silence. Each attempt streams append-only
-  info logs and any stdout or stderr output resets the idle timer. Increase the idle limit
-  for long, quiet lifecycle scripts. A stall or network failure can trigger another attempt
+  inactivity limit. Existing overrides now measure inactivity. Each attempt streams append-only
+  info logs. Output or observed byte growth resets the idle timer. Every three seconds or
+  less, the action samples pnpm's TCP traffic and writes on Linux (`ss` and /proc) or
+  TCP traffic and node_modules size on macOS (`nettop` and `du`). If a counter is
+  unavailable, the other signals still apply. Increase the idle limit for quiet scripts.
+  A stall or network failure can trigger another attempt
   (up to `install-attempts`, default 3) only if `typical-install-seconds` (default 20)
   fits after one second of backoff and one second reserved for cleanup. Set it to your
   median install duration. Output never extends the shared deadline.

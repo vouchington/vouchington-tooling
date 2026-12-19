@@ -43,6 +43,12 @@ echo "$@" >> "$FAKE_LOG"
 n=$(wc -l < "$FAKE_LOG" | tr -d ' ')
 mode=$(echo "$FAKE_BEHAVIOR" | cut -d, -f"$n")
 case "$mode" in
+  silent) mkdir -p node_modules/.pnpm
+    for i in 1 2 3 4 5 6; do
+      printf '%8192s' x >> node_modules/.pnpm/partial.tgz
+      sleep 0.4
+    done
+    exit 0 ;;
   progress) for i in 1 2 3 4; do echo downloading; sleep 0.4; done; exit 0 ;;
   ok) exit 0 ;;
   fail) exit 7 ;;
@@ -70,6 +76,7 @@ async function install(behavior: string, env: Record<string, string | undefined>
   const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>(
     (done) => {
       const child = spawn(process.execPath, [script], {
+        cwd: dir,
         env: {
           ...childEnv,
           PATH: env.PATH ?? `${dir}${delimiter}${process.env.PATH}`,
@@ -158,6 +165,14 @@ describe('setup-node-pnpm install.mjs', () => {
     expect(result.calls).toHaveLength(1)
     expect(result.stdout).not.toContain('::warning::')
   }, 30_000)
+
+  it('keeps a silent download alive while its file grows across idle windows', async () => {
+    const result = await install('silent,fail')
+    expect(result.code).toBe(0)
+    expect(result.calls).toHaveLength(1)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toBe('')
+  })
 
   it('lets output extend the attempt beyond the old fixed timeout', async () => {
     const result = await install('progress,fail')
