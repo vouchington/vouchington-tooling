@@ -12,7 +12,7 @@ const script = join(
 )
 const { buildArgs, parseOptions, makeKiller, runAttempt, FETCH_FLAGS, MAX_TIMER_MS } =
   (await import(script)) as {
-    buildArgs: (attempt: number, ignoreScripts: boolean) => string[]
+    buildArgs: (ignoreScripts: boolean) => string[]
     parseOptions: (env: Record<string, string | undefined>) => {
       timeoutSeconds: number
       attempts: number
@@ -28,6 +28,7 @@ const { buildArgs, parseOptions, makeKiller, runAttempt, FETCH_FLAGS, MAX_TIMER_
       args: string[],
       timeoutMs: number,
       graceMs: number,
+      endMs: number,
       platform: string,
       kill: (pid: number, signal: string) => void,
     ) => Promise<{ timedOut: boolean; code: number; output: string }>
@@ -42,6 +43,13 @@ echo "$@" >> "$FAKE_LOG"
 n=$(wc -l < "$FAKE_LOG" | tr -d ' ')
 mode=$(echo "$FAKE_BEHAVIOR" | cut -d, -f"$n")
 case "$mode" in
+  silent) mkdir -p node_modules/.pnpm
+    for i in 1 2 3 4 5 6; do
+      printf '%8192s' x >> node_modules/.pnpm/partial.tgz
+      sleep 0.4
+    done
+    exit 0 ;;
+  progress) for i in 1 2 3 4; do echo downloading; sleep 0.4; done; exit 0 ;;
   ok) exit 0 ;;
   fail) exit 7 ;;
   net) echo "ERR_PNPM_META_FETCH_FAIL GET https://registry.npmjs.org/x: ETIMEDOUT" >&2; exit 1 ;;
@@ -68,6 +76,7 @@ async function install(behavior: string, env: Record<string, string | undefined>
   const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>(
     (done) => {
       const child = spawn(process.execPath, [script], {
+        cwd: dir,
         env: {
           ...childEnv,
           PATH: env.PATH ?? `${dir}${delimiter}${process.env.PATH}`,
@@ -88,13 +97,14 @@ async function install(behavior: string, env: Record<string, string | undefined>
 }
 
 describe('setup-node-pnpm install options', () => {
-  it('defaults to an 80s limit, 3 attempts, a 5s backoff, and scripts enabled', () => {
+  it('defaults to an 15s idle limit, 20s retry minimum, 3 attempts, a 1s backoff, and scripts enabled', () => {
     expect(parseOptions({})).toEqual({
-      timeoutSeconds: 80,
+      timeoutSeconds: 15,
+      typicalSeconds: 20,
       attempts: 3,
       ignoreScripts: false,
-      graceMs: 10_000,
-      backoffMs: 5000,
+      graceMs: 1000,
+      backoffMs: 1000,
     })
     expect(parseOptions({ INSTALL_ATTEMPTS: ' ', INSTALL_IGNORE_SCRIPTS: 'true' })).toMatchObject({
       attempts: 3,
@@ -123,28 +133,22 @@ describe('setup-node-pnpm install options', () => {
     )
   }, 30_000)
 
-  it('builds quiet first-attempt args and append-only info retry args', () => {
+  it('builds append-only info args for progress detection', () => {
     expect(FETCH_FLAGS).toEqual([
       '--fetch-timeout=15000',
       '--config.fetch-retries=3',
       '--config.fetch-retry-mintimeout=1000',
       '--config.fetch-retry-maxtimeout=5000',
     ])
-    expect(buildArgs(1, false)).toEqual([
-      'install',
-      '--frozen-lockfile',
-      ...FETCH_FLAGS,
-      '--loglevel=warn',
-    ])
-    expect(buildArgs(2, false)).toEqual([
+    expect(buildArgs(false)).toEqual([
       'install',
       '--frozen-lockfile',
       ...FETCH_FLAGS,
       '--reporter=append-only',
       '--loglevel=info',
     ])
-    expect(buildArgs(1, true)).toContain('--ignore-scripts')
-    expect(buildArgs(2, false)).not.toContain('--ignore-scripts')
+    expect(buildArgs(true)).toContain('--ignore-scripts')
+    expect(buildArgs(false)).not.toContain('--ignore-scripts')
   }, 30_000)
 })
 
@@ -152,7 +156,7 @@ describe('setup-node-pnpm install.mjs', () => {
   it('runs once and passes the exit code through on success', async () => {
     const result = await install('ok', { INSTALL_IGNORE_SCRIPTS: 'true' })
     expect(result).toMatchObject({ code: 0 })
-    expect(result.calls).toEqual([buildArgs(1, true).join(' ')])
+    expect(result.calls).toEqual([buildArgs(true).join(' ')])
   }, 30_000)
 
   it('does not retry a non-timeout failure', async () => {
@@ -162,13 +166,47 @@ describe('setup-node-pnpm install.mjs', () => {
     expect(result.stdout).not.toContain('::warning::')
   }, 30_000)
 
+  it('keeps a silent download alive while its file grows across idle windows', async () => {
+    const result = await install('silent,fail')
+    expect(result.code).toBe(0)
+    expect(result.calls).toHaveLength(1)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toBe('')
+  })
+
+  it('lets output extend the attempt beyond the old fixed timeout', async () => {
+    const result = await install('progress,fail')
+    expect(result.code).toBe(0)
+    expect(result.calls).toHaveLength(1)
+  })
+
+  it('stops even a progressing install at the shared deadline', async () => {
+    const result = await install('progress,ok', { SETUP_NODE_PNPM_DEADLINE_SECONDS: '2' })
+    expect(result.stderr).toContain('deadline 2s exceeded')
+    expect(result.calls).toHaveLength(1)
+    expect(result.code).toBe(1)
+  })
+
+  it('counts backoff and cleanup before retrying a network failure', async () => {
+    const result = await install('net,ok', {
+      TYPICAL_INSTALL_SECONDS: '10',
+      INSTALL_RETRY_BACKOFF_MS: '2000',
+      SETUP_NODE_PNPM_DEADLINE_SECONDS: '12',
+    })
+    expect(result.code).toBe(1)
+    expect(result.calls).toHaveLength(1)
+    expect(result.stderr).toContain(
+      'pnpm install attempt 1/3 failed with ERR_PNPM_META_FETCH_FAIL (registry.npmjs.org); deadline 12s cannot fit a 10s pnpm install retry',
+    )
+  })
+
   it('kills a hung attempt, warns, and retries with retry logging', async () => {
     const result = await install('hang,ok', {
       INSTALL_ATTEMPTS: '2',
       npm_config_registry: 'https://mirror.example:8443/npm/',
     })
     expect(result.code).toBe(0)
-    expect(result.calls).toEqual([buildArgs(1, false).join(' '), buildArgs(2, false).join(' ')])
+    expect(result.calls).toEqual([buildArgs(false).join(' '), buildArgs(false).join(' ')])
     expect(result.stdout).toMatch(
       /::warning::pnpm install attempt 1\/2 timed out after \d+s \(mirror\.example:8443\); retrying in 0\.01s/u,
     )
@@ -198,7 +236,7 @@ describe('setup-node-pnpm install.mjs', () => {
   it('does not retry a timed-out attempt when INSTALL_ATTEMPTS is 1', async () => {
     const result = await install('hang,ok', { INSTALL_ATTEMPTS: '1' })
     expect(result.code).toBe(1)
-    expect(result.calls).toEqual([buildArgs(1, false).join(' ')])
+    expect(result.calls).toEqual([buildArgs(false).join(' ')])
     expect(result.stdout).not.toContain('::warning::')
     expect(result.stderr).toMatch(
       /::error::pnpm install attempt 1\/1 timed out after \d+s \([^)]+\); giving up/u,
@@ -305,18 +343,49 @@ describe('setup-node-pnpm install process-tree killer', () => {
     chmodSync(join(dir, 'pnpm'), 0o755)
     process.env.PATH = `${dir}${delimiter}${original}`
     try {
-      const result = await runAttempt(['install'], 200, 50, 'win32', (pid, signal) => {
-        kills.push([pid, signal])
-        try {
-          process.kill(pid, 'SIGKILL')
-        } catch {
-          // Already gone.
-        }
-      })
+      const result = await runAttempt(
+        ['install'],
+        200,
+        50,
+        Date.now() + 5000,
+        'win32',
+        (pid, signal) => {
+          kills.push([pid, signal])
+          try {
+            process.kill(pid, 'SIGKILL')
+          } catch {
+            // Already gone.
+          }
+        },
+      )
       expect(result.timedOut).toBe(true)
       expect(kills[0]?.[1]).toBe('SIGTERM')
     } finally {
       process.env.PATH = original
     }
   }, 30_000)
+})
+
+describe('pnpm TCP progress', () => {
+  it('skips missing macOS counters instead of replacing the baseline with NaN', async () => {
+    const { nettopBytes } = (await import(join(dirname(script), 'install-counters.mjs'))) as {
+      nettopBytes: (output: string, pid: number) => Map<string, number> | undefined
+    }
+    expect(nettopBytes('pnpm.7,8192,', 7)?.get('nettop')).toBe(8192)
+    expect(nettopBytes('pnpm.8,4096,', 7)).toBeUndefined()
+    expect(nettopBytes('pnpm.7,,', 7)).toBeUndefined()
+  })
+
+  it('detects growth on a surviving socket when a larger socket closes', async () => {
+    const { socketBytes, grew } = (await import(join(dirname(script), 'install-counters.mjs'))) as {
+      socketBytes: (output: string, pid: number) => Map<string, number>
+      grew: (before: Map<string, number>, after: Map<string, number>) => boolean
+    }
+    const before = socketBytes('pid=7, sk:a bytes_received:65536\npid=7, sk:b bytes_received:1', 7)
+    const after = socketBytes('pid=7, sk:b bytes_received:8193', 7)
+    expect(grew(before, after)).toBe(true)
+    expect(
+      grew(before, socketBytes('pid=7, sk:b bytes_received:1\npid=71, sk:c bytes_received:99', 7)),
+    ).toBe(false)
+  })
 })

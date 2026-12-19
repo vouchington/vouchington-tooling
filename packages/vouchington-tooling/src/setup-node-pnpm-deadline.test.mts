@@ -49,7 +49,6 @@ const install = (await import(join(dir, 'install.mjs'))) as {
     deadline: { endMs: number },
     now: number,
   ) => number
-  MIN_ATTEMPT_MS: number
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -115,7 +114,7 @@ describe('install deadline arithmetic', () => {
   const limit = { timeoutSeconds: 150, graceMs: 10_000 }
 
   it('caps an attempt at the remaining budget minus the kill grace', () => {
-    expect(install.attemptLimitMs(limit, { endMs: 1_000_000 }, 0)).toBe(150_000)
+    expect(install.attemptLimitMs(limit, { endMs: 1_000_000 }, 0)).toBe(990_000)
     expect(install.attemptLimitMs(limit, { endMs: 100_000 }, 0)).toBe(90_000)
   })
 
@@ -132,8 +131,12 @@ describe('install deadline arithmetic', () => {
     }
     return { calls, starts, run, clock: () => now }
   }
-  // 150s attempts keep these budget cases independent of the 80s default.
-  const env = { SETUP_NODE_PNPM_STARTED_MS: '0', INSTALL_ATTEMPT_TIMEOUT_SECONDS: '150' }
+  // 150s attempts keep these budget cases independent of the idle default.
+  const env = {
+    SETUP_NODE_PNPM_STARTED_MS: '0',
+    INSTALL_ATTEMPT_TIMEOUT_SECONDS: '150',
+    INSTALL_KILL_GRACE_MS: '10000',
+  }
   const noSleep = () => Promise.resolve()
 
   it('never lets attempts plus kill grace pass the total deadline', async () => {
@@ -161,7 +164,7 @@ describe('install deadline arithmetic', () => {
     )
   })
 
-  it('does not start a retry when under 30s of budget remain', async () => {
+  it('does not start a retry when under 20s of budget remain', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined)
     const err = errors()
     const h = harness(0, [{ timedOut: true, code: 1 }])
@@ -179,7 +182,7 @@ describe('install deadline arithmetic', () => {
     expect(code).toBe(1)
     expect(h.calls).toHaveLength(1)
     expect(err).toHaveBeenCalledWith(
-      '::error::setup-node-pnpm: deadline 180s exceeded during pnpm install (r.example)',
+      '::error::setup-node-pnpm: pnpm install attempt 1/2 timed out after 151s (r.example); deadline 180s cannot fit a 20s pnpm install retry',
     )
   })
 
@@ -187,8 +190,8 @@ describe('install deadline arithmetic', () => {
     const err = errors()
     const h = harness(0, [])
     const code = await install.main(
-      { SETUP_NODE_PNPM_STARTED_MS: '0', SETUP_NODE_PNPM_DEADLINE_SECONDS: '5' },
-      () => 4000,
+      { SETUP_NODE_PNPM_STARTED_MS: '1', SETUP_NODE_PNPM_DEADLINE_SECONDS: '5' },
+      () => 5001,
       h.run,
     )
     expect(code).toBe(1)
