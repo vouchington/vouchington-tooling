@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 
+import { grew, nettopBytes, socketBytes } from './install-counters.mjs'
+
 const execute = promisify(execFile)
 
 // A tarball can stay in memory until the last chunk. Count TCP payload received
@@ -13,21 +15,10 @@ async function received(pid, options) {
       ['-P', '-L', '1', '-x', '-p', String(pid), '-J', 'bytes_in'],
       options,
     )
-    const row = stdout.split('\n').find((line) => line.includes(`.${pid},`))
-    return new Map([['nettop', Number(row?.split(',')[1])]])
+    return nettopBytes(stdout, pid)
   }
   const { stdout } = await execute('ss', ['-HtineOp'], options)
   return socketBytes(stdout, pid)
-}
-
-export function socketBytes(stdout, pid) {
-  const bytes = new Map()
-  for (const line of stdout.split('\n')) {
-    if (!line.includes(`pid=${pid},`)) continue
-    const socket = /\bsk:([a-f0-9]+)/u.exec(line)?.[1]
-    if (socket) bytes.set(socket, Number(/bytes_received:(\d+)/u.exec(line)?.[1] ?? 0))
-  }
-  return bytes
 }
 
 async function written(pid, options, outputBytes) {
@@ -39,13 +30,6 @@ async function written(pid, options, outputBytes) {
   }
   const { stdout } = await execute('du', ['-sk', 'node_modules'], options)
   return new Map([['files', Number.parseInt(stdout, 10)]])
-}
-
-export function grew(previous, current) {
-  for (const [key, bytes] of current) {
-    if (bytes > (previous.get(key) ?? 0)) return true
-  }
-  return false
 }
 
 export function watchProgress(pid, windowMs, progress, outputBytes) {
@@ -61,6 +45,7 @@ export function watchProgress(pid, windowMs, progress, outputBytes) {
       busy = true
       try {
         const current = await sample(pid, options, outputBytes)
+        if (!current) return
         if (!controller.signal.aborted && previous && grew(previous, current)) progress()
         previous = current
       } catch {

@@ -365,8 +365,17 @@ describe('setup-node-pnpm install process-tree killer', () => {
 })
 
 describe('pnpm TCP progress', () => {
+  it('skips missing macOS counters instead of replacing the baseline with NaN', async () => {
+    const { nettopBytes } = (await import(join(dirname(script), 'install-counters.mjs'))) as {
+      nettopBytes: (output: string, pid: number) => Map<string, number> | undefined
+    }
+    expect(nettopBytes('pnpm.7,8192,', 7)?.get('nettop')).toBe(8192)
+    expect(nettopBytes('pnpm.8,4096,', 7)).toBeUndefined()
+    expect(nettopBytes('pnpm.7,,', 7)).toBeUndefined()
+  })
+
   it('detects growth on a surviving socket when a larger socket closes', async () => {
-    const { socketBytes, grew } = (await import(join(dirname(script), 'install-progress.mjs'))) as {
+    const { socketBytes, grew } = (await import(join(dirname(script), 'install-counters.mjs'))) as {
       socketBytes: (output: string, pid: number) => Map<string, number>
       grew: (before: Map<string, number>, after: Map<string, number>) => boolean
     }
