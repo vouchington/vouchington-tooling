@@ -57,7 +57,6 @@ export function buildArgs(ignoreScripts) {
   ]
 }
 
-// Terminates the whole process tree: taskkill on Windows, the process group elsewhere.
 export function makeKiller(platform = process.platform, run = spawnSync) {
   return (pid, signal) => {
     try {
@@ -83,18 +82,19 @@ export function runAttempt(
   kill = makeKiller(platform),
 ) {
   return new Promise((resolve) => {
-    // detached opens a new console on Windows; elsewhere it makes a killable process group.
     const child = spawn('pnpm', args, {
       stdio: ['inherit', 'pipe', 'pipe'],
       detached: platform !== 'win32',
     })
     let output = ''
+    let outputBytes = 0
     for (const [stream, sink] of [
       [child.stdout, process.stdout],
       [child.stderr, process.stderr],
     ]) {
       stream.on('data', (chunk) => {
-        if (!timedOut) idle.refresh()
+        outputBytes += chunk.length
+        refresh()
         sink.write(chunk)
         output = (output + chunk).slice(-OUTPUT_TAIL_CHARS)
       })
@@ -112,9 +112,10 @@ export function runAttempt(
     }
     const idle = setTimeout(stop, timeoutMs)
     const hard = setTimeout(stop, endMs - Date.now() - graceMs)
-    const unwatch = watchProgress(child.pid, timeoutMs, () => {
+    function refresh() {
       if (!timedOut) idle.refresh()
-    })
+    }
+    const unwatch = watchProgress(child.pid, timeoutMs, refresh, () => outputBytes)
     function clearTimers() {
       unwatch()
       clearTimeout(idle)

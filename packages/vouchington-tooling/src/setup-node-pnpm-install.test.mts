@@ -363,3 +363,18 @@ describe('setup-node-pnpm install process-tree killer', () => {
     }
   }, 30_000)
 })
+
+describe('pnpm TCP progress', () => {
+  it('detects growth on a surviving socket when a larger socket closes', async () => {
+    const { socketBytes, grew } = (await import(join(dirname(script), 'install-progress.mjs'))) as {
+      socketBytes: (output: string, pid: number) => Map<string, number>
+      grew: (before: Map<string, number>, after: Map<string, number>) => boolean
+    }
+    const before = socketBytes('pid=7, sk:a bytes_received:65536\npid=7, sk:b bytes_received:1', 7)
+    const after = socketBytes('pid=7, sk:b bytes_received:8193', 7)
+    expect(grew(before, after)).toBe(true)
+    expect(
+      grew(before, socketBytes('pid=7, sk:b bytes_received:1\npid=71, sk:c bytes_received:99', 7)),
+    ).toBe(false)
+  })
+})

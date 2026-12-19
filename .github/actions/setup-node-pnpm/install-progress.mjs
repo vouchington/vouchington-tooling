@@ -14,27 +14,41 @@ async function received(pid, options) {
       options,
     )
     const row = stdout.split('\n').find((line) => line.includes(`.${pid},`))
-    return Number(row?.split(',')[1])
+    return new Map([['nettop', Number(row?.split(',')[1])]])
   }
-  const { stdout } = await execute('ss', ['-HtinOp'], options)
-  let bytes = 0
+  const { stdout } = await execute('ss', ['-HtineOp'], options)
+  return socketBytes(stdout, pid)
+}
+
+export function socketBytes(stdout, pid) {
+  const bytes = new Map()
   for (const line of stdout.split('\n')) {
-    if (line.includes(`pid=${pid},`)) bytes += Number(/bytes_received:(\d+)/u.exec(line)?.[1] ?? 0)
+    if (!line.includes(`pid=${pid},`)) continue
+    const socket = /\bsk:([a-f0-9]+)/u.exec(line)?.[1]
+    if (socket) bytes.set(socket, Number(/bytes_received:(\d+)/u.exec(line)?.[1] ?? 0))
   }
   return bytes
 }
 
-async function written(pid, options) {
+async function written(pid, options, outputBytes) {
   if (process.platform === 'linux') {
     // Includes buffered writes to any configured store, before disk flush.
     const io = await readFile(`/proc/${pid}/io`, 'utf8')
-    return Number(/^wchar:\s*(\d+)/mu.exec(io)?.[1])
+    const bytes = Number(/^wchar:\s*(\d+)/mu.exec(io)?.[1])
+    return new Map([['files', bytes - outputBytes()]])
   }
   const { stdout } = await execute('du', ['-sk', 'node_modules'], options)
-  return Number.parseInt(stdout, 10)
+  return new Map([['files', Number.parseInt(stdout, 10)]])
 }
 
-export function watchProgress(pid, windowMs, progress) {
+export function grew(previous, current) {
+  for (const [key, bytes] of current) {
+    if (bytes > (previous.get(key) ?? 0)) return true
+  }
+  return false
+}
+
+export function watchProgress(pid, windowMs, progress, outputBytes) {
   const controller = new AbortController()
   const interval = Math.min(3000, Math.ceil(windowMs / 4))
   const options = { signal: controller.signal, timeout: interval }
@@ -46,9 +60,9 @@ export function watchProgress(pid, windowMs, progress) {
       if (busy) return
       busy = true
       try {
-        const current = await sample(pid, options)
-        if (!controller.signal.aborted && current > previous) progress()
-        if (Number.isFinite(current)) previous = current
+        const current = await sample(pid, options, outputBytes)
+        if (!controller.signal.aborted && previous && grew(previous, current)) progress()
+        previous = current
       } catch {
         // Minimal runners can lack a counter. Keep the other signals active.
       } finally {
