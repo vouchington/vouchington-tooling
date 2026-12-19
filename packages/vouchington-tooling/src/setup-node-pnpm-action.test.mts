@@ -40,9 +40,11 @@ describe('setup-node-pnpm composite action', () => {
       'install-scripts',
       'node-version-file',
       'install-attempt-timeout-seconds',
+      'typical-install-seconds',
       'install-attempts',
     ])
-    expect(action.inputs['install-attempt-timeout-seconds']?.default).toBe('80')
+    expect(action.inputs['install-attempt-timeout-seconds']?.default).toBe('15')
+    expect(action.inputs['typical-install-seconds']?.default).toBe('20')
     expect(action.inputs['install-attempts']?.default).toBe('3')
     expect(action.inputs['deadline-seconds']?.default).toBe('270')
     expect(action.inputs['install-scripts']?.default).toBe('true')
@@ -103,6 +105,7 @@ describe('setup-node-pnpm composite action', () => {
   it('runs exactly one frozen full install per input value', () => {
     const env = {
       INSTALL_ATTEMPT_TIMEOUT_SECONDS: '${{ inputs.install-attempt-timeout-seconds }}',
+      TYPICAL_INSTALL_SECONDS: '${{ inputs.typical-install-seconds }}',
       INSTALL_ATTEMPTS: '${{ inputs.install-attempts }}',
       SETUP_NODE_PNPM_DEADLINE_SECONDS: '${{ inputs.deadline-seconds }}',
     }

@@ -1,7 +1,3 @@
-// Runs `pnpm install --frozen-lockfile` with tight fetch settings, a wall-clock limit per
-// attempt inside one total deadline, and a short fixed backoff before a retry. Only an attempt that
-// times out or fails with a network/registry error is retried; any other failure fails at once.
-// Node >= 24, no dependencies, no GNU `timeout` (macOS runners have none).
 import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
@@ -34,29 +30,31 @@ export function parseOptions(env) {
     timeoutSeconds: positiveInteger(
       'install-attempt-timeout-seconds',
       env.INSTALL_ATTEMPT_TIMEOUT_SECONDS,
-      '80',
+      '15',
       Math.floor(MAX_TIMER_MS / 1000),
     ),
+    typicalSeconds: positiveInteger('typical-install-seconds', env.TYPICAL_INSTALL_SECONDS, '20'),
     attempts: positiveInteger('install-attempts', env.INSTALL_ATTEMPTS, '3'),
     ignoreScripts: env.INSTALL_IGNORE_SCRIPTS === 'true',
-    graceMs: positiveInteger('kill grace ms', env.INSTALL_KILL_GRACE_MS, '10000', MAX_TIMER_MS),
+    graceMs: positiveInteger('kill grace ms', env.INSTALL_KILL_GRACE_MS, '1000', MAX_TIMER_MS),
     backoffMs: positiveInteger(
       'retry backoff ms',
       env.INSTALL_RETRY_BACKOFF_MS,
-      '5000',
+      '1000',
       MAX_TIMER_MS,
     ),
   }
 }
 
-// Attempt 1 stays quiet; retries stream append-only info logs to show where a stall happened.
-export function buildArgs(attempt, ignoreScripts) {
+// Progress lines are the heartbeat, including on the first attempt.
+export function buildArgs(ignoreScripts) {
   return [
     'install',
     '--frozen-lockfile',
     ...(ignoreScripts ? ['--ignore-scripts'] : []),
     ...FETCH_FLAGS,
-    ...(attempt === 1 ? ['--loglevel=warn'] : ['--reporter=append-only', '--loglevel=info']),
+    '--reporter=append-only',
+    '--loglevel=info',
   ]
 }
 
@@ -81,6 +79,7 @@ export function runAttempt(
   args,
   timeoutMs,
   graceMs,
+  endMs,
   platform = process.platform,
   kill = makeKiller(platform),
 ) {
@@ -97,44 +96,45 @@ export function runAttempt(
       [child.stderr, process.stderr],
     ]) {
       stream.on('data', (chunk) => {
+        if (!timedOut) idle.refresh()
         sink.write(chunk)
         output = (output + chunk).slice(-OUTPUT_TAIL_CHARS)
       })
     }
     let timedOut = false
     let killTimer
-    const timer = setTimeout(() => {
+    function stop() {
+      if (timedOut) return
       timedOut = true
       kill(child.pid, 'SIGTERM')
-      killTimer = setTimeout(() => kill(child.pid, 'SIGKILL'), graceMs)
-    }, timeoutMs)
+      killTimer = setTimeout(
+        () => kill(child.pid, 'SIGKILL'),
+        Math.min(graceMs, endMs - Date.now()),
+      )
+    }
+    const idle = setTimeout(stop, timeoutMs)
+    const hard = setTimeout(stop, endMs - Date.now() - graceMs)
+    function clearTimers() {
+      clearTimeout(idle)
+      clearTimeout(hard)
+      clearTimeout(killTimer)
+    }
     child.on('error', (error) => {
-      clearTimeout(timer)
+      clearTimers()
       console.error(`::error::Could not start pnpm: ${error.message}`)
       resolve({ timedOut: false, code: 127, output: '' })
     })
     child.on('close', (code, signal) => {
-      clearTimeout(timer)
-      clearTimeout(killTimer)
+      clearTimers()
       if (timedOut) kill(child.pid, 'SIGKILL')
       resolve({ timedOut, code: code ?? (signal ? 1 : 0), output })
     })
   })
 }
 
-// A retry starts only when at least this much of the total budget remains for it.
-export const MIN_ATTEMPT_MS = 30_000
-
-// Each attempt gets min(per-attempt limit, remaining budget minus the kill grace), so the
-// attempt and its kill grace together never run past the total deadline.
+// Output can extend an attempt up to this bound, leaving room for process cleanup.
 export function attemptLimitMs(options, deadline, now) {
-  return Math.min(options.timeoutSeconds * 1000, deadline.endMs - now - options.graceMs)
-}
-
-// Attempt 1 needs any positive budget; a retry needs a meaningful one (a shorter per-attempt
-// limit lowers the bar so the retry is never required to be longer than a normal attempt).
-export function minimumMs(options, attempt) {
-  return attempt === 1 ? 1 : Math.min(MIN_ATTEMPT_MS, options.timeoutSeconds * 1000)
+  return deadline.endMs - now - options.graceMs
 }
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms))
@@ -154,11 +154,26 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
     console.error(`::error::${deadlineMessage(deadline.seconds, 'pnpm install', host)}`)
     return 1
   }
+  const typicalMs = options.typicalSeconds * 1000
+  const noRoom = () => {
+    console.error(
+      `::error::setup-node-pnpm: deadline ${deadline.seconds}s cannot fit a ${options.typicalSeconds}s pnpm install retry (${host})`,
+    )
+    return 1
+  }
   for (let attempt = 1; attempt <= options.attempts; attempt++) {
     const started = clock()
     const limitMs = attemptLimitMs(options, deadline, started)
-    if (limitMs < minimumMs(options, attempt)) return expired()
-    const result = await run(buildArgs(attempt, options.ignoreScripts), limitMs, options.graceMs)
+    if (limitMs <= 0) return expired()
+    if (attempt > 1 && limitMs < typicalMs) return noRoom()
+    const result = await run(
+      buildArgs(options.ignoreScripts),
+      Math.min(limitMs, options.timeoutSeconds * 1000),
+      options.graceMs,
+      deadline.endMs,
+    )
+    if (clock() >= deadline.endMs || (result.timedOut && clock() >= started + limitMs))
+      return expired()
     if (!result.timedOut && result.code === 0) return 0
     let reason
     if (result.timedOut) {
@@ -169,11 +184,11 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
       reason = `failed with ${code}`
     }
     const note = `pnpm install attempt ${attempt}/${options.attempts} ${reason} (${host})`
-    if (result.timedOut && limitMs < options.timeoutSeconds * 1000) return expired()
     if (attempt === options.attempts) {
       console.error(`::error::${note}; giving up`)
       return result.timedOut ? 1 : result.code
     }
+    if (attemptLimitMs(options, deadline, clock()) < typicalMs + options.backoffMs) return noRoom()
     console.log(`::warning::${note}; retrying in ${options.backoffMs / 1000}s`)
     await sleep(options.backoffMs)
   }

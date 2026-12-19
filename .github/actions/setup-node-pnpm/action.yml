@@ -5,7 +5,7 @@ description: >
   the install; each makes a few short attempts inside that deadline and retries only an attempt
   that timed out or hit a network/registry error, and only while budget remains, logging the
   reason. The Node.js and pnpm downloads wait a growing 5s, then 10s, between attempts; the
-  install waits a fixed 5s.
+  install waits a fixed 1s.
   The caller must run actions/checkout before invoking this action.
   Set deadline-seconds below the calling step's timeout-minutes.
 inputs:
@@ -21,8 +21,11 @@ inputs:
     description: 'Version file, relative to the workspace root, that selects the Node.js version'
     default: '.nvmrc'
   install-attempt-timeout-seconds:
-    description: 'Wall-clock limit, in seconds, for each pnpm install attempt'
-    default: '80'
+    description: 'Seconds without pnpm output before stopping an install attempt'
+    default: '15'
+  typical-install-seconds:
+    description: 'Minimum install time left after backoff and cleanup to start a retry'
+    default: '20'
   install-attempts:
     description: 'Maximum pnpm install attempts; only an attempt that timed out or failed with a network/registry error is retried, set 1 to disable retries'
     default: '3'
@@ -70,21 +73,13 @@ runs:
       run: node "$GITHUB_ACTION_PATH/download-pnpm.mjs"
     # No pnpm store cache: on hosted runners a fresh install is fast enough, and restoring and
     # saving the store costs more than it saves.
-    # pnpm's fetchTimeout is an idle timeout (the clock resets on every chunk since 12.4.0) with a
-    # slow default backoff, so one stalled request can take ~250s and a trickling one is
-    # unbounded. install.mjs therefore passes tight fetch settings and bounds each attempt by
-    # wall-clock time (never past the total deadline), killing the process group and retrying.
-    # Only a timeout or a network/registry error (network-errors.mjs) is retried, after a 5s
-    # backoff, and each retry is logged with its reason; a real failure (lockfile mismatch, 404,
-    # script error) is not retried. Attempt 1 uses --loglevel=warn, which drops the progress bar
-    # and package summary but keeps warnings and errors (from pnpm 12.8.0, pnpm/pnpm#16076, also
-    # a failed lifecycle script's full output and a failed supply-chain verdict); retries log
-    # append-only at info level to show where a repeated stall happened.
+    # Output resets only the idle timer. Both install modes share the original deadline.
     - name: pnpm install
       if: inputs.install-scripts != 'false'
       shell: bash
       env:
         INSTALL_ATTEMPT_TIMEOUT_SECONDS: ${{ inputs.install-attempt-timeout-seconds }}
+        TYPICAL_INSTALL_SECONDS: ${{ inputs.typical-install-seconds }}
         INSTALL_ATTEMPTS: ${{ inputs.install-attempts }}
         SETUP_NODE_PNPM_DEADLINE_SECONDS: ${{ inputs.deadline-seconds }}
       run: node "$GITHUB_ACTION_PATH/install.mjs"
@@ -93,6 +88,7 @@ runs:
       shell: bash
       env:
         INSTALL_ATTEMPT_TIMEOUT_SECONDS: ${{ inputs.install-attempt-timeout-seconds }}
+        TYPICAL_INSTALL_SECONDS: ${{ inputs.typical-install-seconds }}
         INSTALL_ATTEMPTS: ${{ inputs.install-attempts }}
         SETUP_NODE_PNPM_DEADLINE_SECONDS: ${{ inputs.deadline-seconds }}
         INSTALL_IGNORE_SCRIPTS: 'true'
