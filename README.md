@@ -243,7 +243,7 @@ House-style rules shared across Vouchington repositories. Rule routing:
 2. **Vouchington convention** with no product nouns → this plugin
 3. **Single-repo product coupling** → stays in the product monorepo
 
-The plugin currently ships `serial-cursor-drains`, `typescript-program-location`, `banned-member-read`, and `factory-owner-location`. Callers pass module specifiers, members, factories, and owner files; product paths stay in the consuming repository.
+The plugin ships `serial-cursor-drains` and `banned-member-read`. Callers configure module specifiers and members. Product paths stay in the consuming repository.
 
 ## Development
 
