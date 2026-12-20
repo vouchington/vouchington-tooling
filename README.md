@@ -31,6 +31,18 @@ Pin these composite actions the same way as the others (full commit SHA, trailin
   then downloads that pnpm version's native binary, and runs a frozen install with no pnpm store
   cache. `install-scripts: 'false'` adds `--ignore-scripts`.
   The caller runs `actions/checkout` first.
+  By default the action installs the whole workspace. To limit every attempt to selected
+  packages, set `install-filters` to one pnpm selector per line. Append `...` to include
+  workspace dependencies. Include any tooling workspace the job needs. Blank lines are
+  ignored. Selectors cannot start with a dash or contain whitespace.
+
+  ```yaml
+  with:
+    install-filters: |
+      @vouchington/web...
+      tooling...
+  ```
+
   Downloads and install share `deadline-seconds` (270 by default). On upgrade,
   `install-attempt-timeout-seconds` changes from an 80-second fixed limit to a 15-second
   inactivity limit. Existing overrides now measure inactivity. Each attempt streams append-only
@@ -42,6 +54,7 @@ Pin these composite actions the same way as the others (full commit SHA, trailin
   (up to `install-attempts`, default 3) only if `typical-install-seconds` (default 20)
   fits after one second of backoff and one second reserved for cleanup. Set it to your
   median install duration. Output never extends the shared deadline.
+
 - `fetch-base-ref` fetches only the pull request base branch (`refs/remotes/origin/<base>`) and the
   checked-out commit's ancestry (`refs/remotes/origin/ci-head`), deepening a shallow clone, so
   merge-base and diff tools resolve them without pulling every branch. The optional `filter` input

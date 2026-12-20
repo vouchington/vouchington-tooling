@@ -1,6 +1,6 @@
 name: Setup Node.js and pnpm
 description: >
-  Sets up Node.js from a version file and pnpm 12, then installs the full workspace
+  Sets up Node.js from a version file and pnpm 12, then installs the full workspace or selected packages
   without a pnpm store cache. One total deadline covers the Node.js and pnpm binary downloads and
   the install; each makes a few short attempts inside that deadline and retries only an attempt
   that timed out or hit a network/registry error, and only while budget remains, logging the
@@ -14,6 +14,11 @@ inputs:
       Total wall-clock limit, in seconds, from the start of this action, covering the Node.js
       and pnpm binary downloads and pnpm install together; set it below the calling step's timeout-minutes
     default: '270'
+  install-filters:
+    description: >
+      One pnpm filter selector per line. Use a trailing ... to include workspace dependencies.
+      Leave blank to install the full workspace.
+    default: ''
   install-scripts:
     description: 'Set false when dependency lifecycle scripts are intentionally deferred'
     default: 'true'
@@ -78,6 +83,7 @@ runs:
       if: inputs.install-scripts != 'false'
       shell: bash
       env:
+        INSTALL_FILTERS: ${{ inputs.install-filters }}
         INSTALL_ATTEMPT_TIMEOUT_SECONDS: ${{ inputs.install-attempt-timeout-seconds }}
         TYPICAL_INSTALL_SECONDS: ${{ inputs.typical-install-seconds }}
         INSTALL_ATTEMPTS: ${{ inputs.install-attempts }}
@@ -87,6 +93,7 @@ runs:
       if: inputs.install-scripts == 'false'
       shell: bash
       env:
+        INSTALL_FILTERS: ${{ inputs.install-filters }}
         INSTALL_ATTEMPT_TIMEOUT_SECONDS: ${{ inputs.install-attempt-timeout-seconds }}
         TYPICAL_INSTALL_SECONDS: ${{ inputs.typical-install-seconds }}
         INSTALL_ATTEMPTS: ${{ inputs.install-attempts }}

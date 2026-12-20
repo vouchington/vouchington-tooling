@@ -10,31 +10,32 @@ const script = join(
   resolve(dirname(fileURLToPath(import.meta.url)), '../../..'),
   '.github/actions/setup-node-pnpm/install.mjs',
 )
-const { buildArgs, parseOptions, makeKiller, runAttempt, FETCH_FLAGS, MAX_TIMER_MS } =
-  (await import(script)) as {
-    buildArgs: (ignoreScripts: boolean) => string[]
-    parseOptions: (env: Record<string, string | undefined>) => {
-      timeoutSeconds: number
-      attempts: number
-      ignoreScripts: boolean
-      graceMs: number
-      backoffMs: number
-    }
-    makeKiller: (
-      platform: string,
-      run: (...args: unknown[]) => unknown,
-    ) => (pid: number, signal: string) => void
-    runAttempt: (
-      args: string[],
-      timeoutMs: number,
-      graceMs: number,
-      endMs: number,
-      platform: string,
-      kill: (pid: number, signal: string) => void,
-    ) => Promise<{ timedOut: boolean; code: number; output: string }>
-    FETCH_FLAGS: string[]
-    MAX_TIMER_MS: number
+const { buildArgs, FETCH_FLAGS } = (await import(join(dirname(script), 'install-args.mjs'))) as {
+  buildArgs: (ignoreScripts: boolean, filters?: string) => string[]
+  FETCH_FLAGS: string[]
+}
+const { parseOptions, makeKiller, runAttempt, MAX_TIMER_MS } = (await import(script)) as {
+  parseOptions: (env: Record<string, string | undefined>) => {
+    timeoutSeconds: number
+    attempts: number
+    ignoreScripts: boolean
+    graceMs: number
+    backoffMs: number
   }
+  makeKiller: (
+    platform: string,
+    run: (...args: unknown[]) => unknown,
+  ) => (pid: number, signal: string) => void
+  runAttempt: (
+    args: string[],
+    timeoutMs: number,
+    graceMs: number,
+    endMs: number,
+    platform: string,
+    kill: (pid: number, signal: string) => void,
+  ) => Promise<{ timedOut: boolean; code: number; output: string }>
+  MAX_TIMER_MS: number
+}
 
 // A fake pnpm that records its arguments and then acts out one behavior per call:
 // ok, fail (exit 7), hang (sleep), or stubborn (ignore SIGTERM and sleep).
@@ -147,6 +148,13 @@ describe('setup-node-pnpm install options', () => {
       '--reporter=append-only',
       '--loglevel=info',
     ])
+    expect(buildArgs(false, 'web...\ntooling...')).toEqual([
+      ...buildArgs(false),
+      '--filter',
+      'web...',
+      '--filter',
+      'tooling...',
+    ])
     expect(buildArgs(true)).toContain('--ignore-scripts')
     expect(buildArgs(false)).not.toContain('--ignore-scripts')
   }, 30_000)
@@ -158,6 +166,40 @@ describe('setup-node-pnpm install.mjs', () => {
     expect(result).toMatchObject({ code: 0 })
     expect(result.calls).toEqual([buildArgs(true).join(' ')])
   }, 30_000)
+
+  it.each([true, false])(
+    'reuses both filters on retry with ignoreScripts=%s',
+    async (ignoreScripts) => {
+      const result = await install('net,ok', {
+        INSTALL_FILTERS: ' @vouchington/web... \r\n\n tooling... ',
+        INSTALL_IGNORE_SCRIPTS: String(ignoreScripts),
+      })
+      const command = [
+        ...buildArgs(ignoreScripts),
+        '--filter',
+        '@vouchington/web...',
+        '--filter',
+        'tooling...',
+      ].join(' ')
+      expect(result.code).toBe(0)
+      expect(result.calls).toEqual([command, command])
+    },
+  )
+
+  it('keeps the full install for blank filters', async () => {
+    const result = await install('ok', { INSTALL_FILTERS: ' \t\n ' })
+    expect(result.calls).toEqual([buildArgs(false).join(' ')])
+  })
+
+  it.each(['web...\n --prod', '-r', 'web... --prod'])(
+    'rejects invalid filters %j before spawning pnpm',
+    async (filters) => {
+      const result = await install('ok', { INSTALL_FILTERS: filters })
+      expect(result.code).toBe(1)
+      expect(result.stderr).toContain('install-filters')
+      expect(result.calls).toEqual([])
+    },
+  )
 
   it('does not retry a non-timeout failure', async () => {
     const result = await install('fail,ok')

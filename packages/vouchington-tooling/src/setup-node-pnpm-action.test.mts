@@ -37,6 +37,7 @@ describe('setup-node-pnpm composite action', () => {
     expect(action.runs.using).toBe('composite')
     expect(Object.keys(action.inputs)).toEqual([
       'deadline-seconds',
+      'install-filters',
       'install-scripts',
       'node-version-file',
       'install-attempt-timeout-seconds',
@@ -102,8 +103,9 @@ describe('setup-node-pnpm composite action', () => {
     expect(steps.some((candidate) => (candidate.run ?? '').includes('pnpm store path'))).toBe(false)
   })
 
-  it('runs exactly one frozen full install per input value', () => {
+  it('runs exactly one install with the same filters in either script mode', () => {
     const env = {
+      INSTALL_FILTERS: '${{ inputs.install-filters }}',
       INSTALL_ATTEMPT_TIMEOUT_SECONDS: '${{ inputs.install-attempt-timeout-seconds }}',
       TYPICAL_INSTALL_SECONDS: '${{ inputs.typical-install-seconds }}',
       INSTALL_ATTEMPTS: '${{ inputs.install-attempts }}',

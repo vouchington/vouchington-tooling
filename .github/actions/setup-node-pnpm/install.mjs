@@ -2,16 +2,9 @@ import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 import { deadlineMessage, parseDeadline, registryHost } from './deadline.mjs'
+import { buildArgs } from './install-args.mjs'
 import { watchProgress } from './install-progress.mjs'
 import { networkFailureReason } from './network-errors.mjs'
-
-// pnpm 12 accepts only --fetch-timeout as a flag; the retry settings go through --config.*.
-export const FETCH_FLAGS = [
-  '--fetch-timeout=15000',
-  '--config.fetch-retries=3',
-  '--config.fetch-retry-mintimeout=1000',
-  '--config.fetch-retry-maxtimeout=5000',
-]
 
 export const MAX_TIMER_MS = 2_147_483_647
 
@@ -44,17 +37,6 @@ export function parseOptions(env) {
       MAX_TIMER_MS,
     ),
   }
-}
-
-export function buildArgs(ignoreScripts) {
-  return [
-    'install',
-    '--frozen-lockfile',
-    ...(ignoreScripts ? ['--ignore-scripts'] : []),
-    ...FETCH_FLAGS,
-    '--reporter=append-only',
-    '--loglevel=info',
-  ]
 }
 
 export function makeKiller(platform = process.platform, run = spawnSync) {
@@ -142,10 +124,12 @@ export function attemptLimitMs(options, deadline, now) {
 const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 
 export async function main(env = process.env, clock = Date.now, run = runAttempt, sleep = pause) {
+  let args
   let options
   let deadline
   try {
     options = parseOptions(env)
+    args = buildArgs(options.ignoreScripts, env.INSTALL_FILTERS)
     deadline = parseDeadline(env, clock())
   } catch (error) {
     console.error(`::error::${error.message}`)
@@ -169,7 +153,7 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
     if (limitMs <= 0) return expired()
     if (attempt > 1 && limitMs < typicalMs) return noRoom()
     const result = await run(
-      buildArgs(options.ignoreScripts),
+      args,
       Math.min(limitMs, options.timeoutSeconds * 1000),
       options.graceMs,
       deadline.endMs,
