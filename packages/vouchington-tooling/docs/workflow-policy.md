@@ -1,4 +1,4 @@
-# Workflow and compiler primitives
+# Workflow policy helpers
 
 `workflow-policy` checks parsed GitHub Actions topology against data supplied by the consumer. It
 has no workflow inventory or secret names of its own. Supply a topology shaped like
@@ -35,34 +35,3 @@ at least one callee job omits its own permissions. Explicit grants from every ca
 required minima that must fit within the caller grants, including jobs guarded by `if`. The strict
 scope model follows GitHub's
 [workflow permission syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions).
-
-`compiler-build` records reads from a caller supplied TypeScript-like filesystem host and lets a
-caller confirm freshness before reusing a compiled result. The default replays file reads through
-the host, which supports virtual and overlay filesystems. Metadata replay is an explicit opt-in for
-disk backed reads; use it only when the host returns the same content as the filesystem at that path.
-The tracker decorates the supplied host in place, so create a fresh host per build. A snapshot
-records unstable repeated reads during capture as well as replay changes.
-
-```ts
-import {
-  compilerHostProbesAreFresh,
-  settleBuild,
-  trackCompilerHost,
-} from 'vouchington-tooling/compiler-build'
-
-const result = settleBuild(initialOptions, 3, {
-  buildAttempt(options) {
-    const tracked = trackCompilerHost(createHost(options))
-    return { output: compile(options, tracked.host), snapshot: tracked.snapshot() }
-  },
-  confirmAttempt(options, candidate) {
-    return {
-      configuration: nextOptions(options),
-      settled: compilerHostProbesAreFresh(candidate.snapshot),
-    }
-  },
-})
-```
-
-`settleBuild` requires a positive safe integer attempt budget, returns the confirmed build, and
-throws after that many unconfirmed attempts. Build and confirmation exceptions propagate.
