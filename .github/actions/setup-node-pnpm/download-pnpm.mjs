@@ -28,14 +28,14 @@ export function extractFile(tar, wanted) {
     if (name === wanted) return tar.subarray(data, data + size)
     offset = data + Math.ceil(size / 512) * 512
   }
-  throw new Error(`${wanted} not found in the pnpm package`)
+  throw new Error(`${wanted} not found in the package`)
 }
 
 export function verifyIntegrity(bytes, integrity) {
   const [algorithm, expected] = String(integrity).split('-')
   if (algorithm !== 'sha512') throw new Error(`unsupported integrity "${integrity}"`)
   if (createHash('sha512').update(bytes).digest('base64') !== expected) {
-    throw new Error('downloaded pnpm package failed its integrity check')
+    throw new Error('downloaded package failed its integrity check')
   }
 }
 

@@ -43,6 +43,7 @@ describe('setup-node-pnpm composite action', () => {
       'install-attempt-timeout-seconds',
       'typical-install-seconds',
       'install-attempts',
+      'bun-version-file',
     ])
     expect(action.inputs['install-attempt-timeout-seconds']?.default).toBe('15')
     expect(action.inputs['typical-install-seconds']?.default).toBe('20')
@@ -50,6 +51,7 @@ describe('setup-node-pnpm composite action', () => {
     expect(action.inputs['deadline-seconds']?.default).toBe('270')
     expect(action.inputs['install-scripts']?.default).toBe('true')
     expect(action.inputs['node-version-file']?.default).toBe('.nvmrc')
+    expect(action.inputs['bun-version-file']?.default).toBe('.mise.toml')
     expect(source).not.toMatch(/vouchington|voucha/iu)
   })
 
@@ -87,6 +89,21 @@ describe('setup-node-pnpm composite action', () => {
       },
       run: 'node "$GITHUB_ACTION_PATH/download-pnpm.mjs"',
     })
+  })
+
+  it('downloads the pinned Bun after pnpm and before the install, under the same deadline', () => {
+    const names = steps.map((candidate) => candidate.name)
+    expect(names.indexOf('Download Bun')).toBe(names.indexOf('Download pnpm') + 1)
+    expect(step('Download Bun')).toEqual({
+      name: 'Download Bun',
+      shell: 'bash',
+      env: {
+        BUN_VERSION_FILE: '${{ inputs.bun-version-file }}',
+        SETUP_NODE_PNPM_DEADLINE_SECONDS: '${{ inputs.deadline-seconds }}',
+      },
+      run: 'node "$GITHUB_ACTION_PATH/download-bun.mjs"',
+    })
+    expect(steps.some((candidate) => (candidate.uses ?? '').startsWith('oven-sh/'))).toBe(false)
   })
 
   it('downloads pnpm through its own bounded script, with no pnpm/setup and no step-level retry', () => {
