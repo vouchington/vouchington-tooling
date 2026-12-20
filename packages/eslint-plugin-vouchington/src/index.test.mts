@@ -5,12 +5,7 @@ describe('eslint-plugin-vouchington', () => {
   it('exports routing documentation and the active rules', () => {
     expect(plugin.meta.name).toBe(PLUGIN_NAME)
     expect(plugin.meta.version).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(Object.keys(plugin.rules)).toEqual([
-      'banned-member-read',
-      'factory-owner-location',
-      'typescript-program-location',
-      'serial-cursor-drains',
-    ])
+    expect(Object.keys(plugin.rules)).toEqual(['banned-member-read', 'serial-cursor-drains'])
     expect(plugin.rules['serial-cursor-drains']).toEqual(
       expect.objectContaining({ create: expect.any(Function) }),
     )

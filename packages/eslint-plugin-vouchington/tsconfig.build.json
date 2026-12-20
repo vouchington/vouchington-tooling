@@ -6,6 +6,6 @@
     "rootDir": "./src",
     "declaration": true
   },
-  "include": ["src/**/*.mts", "src/**/*.cjs"],
+  "include": ["src/**/*.mts"],
   "exclude": ["src/**/*.test.mts"]
 }
