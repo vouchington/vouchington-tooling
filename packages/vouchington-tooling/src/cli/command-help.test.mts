@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runCli } from './index.mts'
 import { parseGhaArtifactsCleanup } from './parse-gha-artifacts-cleanup.mts'
 import { parseGhaRuntimeAudit } from './parse-gha-runtime-audit.mts'
-import { parseRunnerPortPolicy } from './parse-options.mts'
 import { parseCli, parseCommandHelp } from './parse.mts'
 import { commandNames, commandUsage } from './usage.mts'
 
@@ -62,7 +61,6 @@ describe('subcommand help', () => {
       expect(parseGhaRuntimeAudit([flag])).toEqual({ kind: 'help' })
       expect(parseGhaArtifactsCleanup([flag])).toEqual({ kind: 'help' })
       expect(parseGhaArtifactsCleanup(['run', flag])).toEqual({ kind: 'help' })
-      expect(parseRunnerPortPolicy([flag])).toEqual({ kind: 'help' })
     }
   })
 

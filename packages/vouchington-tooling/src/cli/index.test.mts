@@ -30,40 +30,6 @@ describe('runCli', () => {
     expect(String(stderr.mock.calls[1]?.[0])).toBe(USAGE)
   })
 
-  it('prints the shipped runner port policy', () => {
-    expect(runCli(['node', 'vouchington', 'runner-port-policy'])).toBe(0)
-    expect(JSON.parse(String(stdout.mock.calls.at(-1)?.[0]))).toMatchObject({
-      reservedPortStart: 2200,
-      reservedPortEnd: 2999,
-    })
-  })
-
-  it('reports whether a port is reserved', () => {
-    expect(runCli(['node', 'vouchington', 'runner-port-policy', '--reserved', '2200'])).toBe(0)
-    expect(stdout.mock.calls.at(-1)?.[0]).toBe('true\n')
-    expect(runCli(['node', 'vouchington', 'runner-port-policy', '--reserved', '80'])).toBe(0)
-    expect(stdout.mock.calls.at(-1)?.[0]).toBe('false\n')
-  })
-
-  it('validates a policy file', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'vouchington-cli-'))
-    const file = join(directory, 'policy.json')
-    await writeFile(
-      file,
-      JSON.stringify({
-        reservedPortStart: 1000,
-        reservedPortEnd: 1015,
-        portsPerRunner: 16,
-        minimumRunnerSlot: 1,
-        maximumRunnerSlot: 1,
-      }),
-    )
-    expect(runCli(['node', 'vouchington', 'runner-port-policy', '--file', file])).toBe(0)
-    expect(JSON.parse(String(stdout.mock.calls.at(-1)?.[0]))).toMatchObject({
-      reservedPortStart: 1000,
-    })
-  })
-
   it('runs with-host-lock through the shipped script', () => {
     expect(hostLockScriptPath()).toMatch(/with-host-lock\.sh$/)
     expect(

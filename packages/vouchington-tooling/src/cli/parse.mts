@@ -15,7 +15,6 @@ import {
   parseGitleaksDirectoryScan,
   parseLinkSkill,
   parseRequireUpToDate,
-  parseRunnerPortPolicy,
 } from './parse-options.mts'
 
 export type ParsedCli =
@@ -23,7 +22,6 @@ export type ParsedCli =
   | { kind: 'command-help'; command: string }
   | { kind: 'version' }
   | { kind: 'error'; message: string }
-  | { kind: 'runner-port-policy'; file?: string; reserved?: number }
   | { kind: 'with-host-lock'; args: string[] }
   | { kind: 'host-storage'; args: string[] }
   | { kind: 'script'; command: ScriptCommand; args: string[] }
@@ -91,7 +89,6 @@ export function parseCli(argv: readonly string[]): ParsedCli {
   if (help) return help
   const forwarded = parseForwardedCommand(command, rest)
   if (forwarded) return forwarded
-  if (command === 'runner-port-policy') return parseRunnerPortPolicy(rest)
   if (command === 'gha-runtime-audit') return parseGhaRuntimeAudit(rest)
   if (command === 'link-skill') return parseLinkSkill(rest)
   if (command === 'require-up-to-date') return parseRequireUpToDate(rest)

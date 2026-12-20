@@ -26,9 +26,6 @@ npm install vitest
 
 ```bash
 vouchington --help
-vouchington runner-port-policy
-vouchington runner-port-policy --file ./policy.json
-vouchington runner-port-policy --reserved 2200
 vouchington with-host-lock --name expensive-build --timeout-seconds 60 -- make build
 vouchington gha-runtime-audit --pr-workflow CI --push-workflow '/^Main CI \\(.+\\)$/'
 vouchington require-up-to-date --remote origin --branch main
@@ -39,7 +36,7 @@ vouchington gha-workspace-policy
 vouchington gha-output name
 vouchington gha-needs-results
 vouchington download-with-diagnostics <url> <destination>
-vouchington allocate-browser-safe-ports 2 --policy ./policy.json --forbidden-ports ./ports.json
+vouchington allocate-browser-safe-ports 2 --forbidden-ports ./ports.json
 vouchington prepare-trivy-db
 vouchington gha-artifacts-cleanup run --run-id 123 --keep-pattern 'plan-*' --delete-pattern 'coverage-*'
 vouchington agent-issue-labels labels-from-paths --labeler .github/labeler.yml src/a.ts
@@ -63,15 +60,15 @@ Node, no `pnpm install`. Run it from the extracted published tarball:
 ```bash
 npm pack vouchington-tooling@<version>   # or download the registry .tgz
 mkdir extracted && tar -xzf vouchington-tooling-<version>.tgz -C extracted
-python3 extracted/package/scripts/allocate-browser-safe-ports.py <count> [--policy ...] [--forbidden-ports ...]
+python3 extracted/package/scripts/allocate-browser-safe-ports.py <count> [--forbidden-ports ...]
 ```
 
 `pnpm dlx` and `npx` resolve the package's whole dependency tree, which can fail under
 `minimumReleaseAge` (`ERR_PNPM_NO_MATURE_MATCHING_VERSION`) when a lockstep-published dependency
 straddles the cutoff. CI jobs without an install should fetch the tarball instead. Tests enforce
-that the script stays stdlib-only and reads only its two sibling JSON files.
+that the script stays stdlib-only and reads only the sibling fetch-forbidden-ports.json file.
 
-Returned ports are free on both `127.0.0.1` and `::1`, and (outside a GitHub Actions runner slice)
+Returned ports are free on both `127.0.0.1` and `::1` and
 lie outside the OS ephemeral range, read from `/proc/sys/net/ipv4/ip_local_port_range` on Linux or
 `sysctl net.inet.ip.portrange.{first,last}` on macOS. A later `bind(port 0)` on either loopback
 family therefore cannot be handed the same number, so `localhost` (which Chromium resolves to `::1`
@@ -444,12 +441,6 @@ gone.
 ## Library
 
 ```ts
-import {
-  isRunnerReservedPort,
-  listenOnLoopbackEphemeralPort,
-  listenOnRunnerUnreservedEphemeralPort,
-  runnerPortPolicy,
-} from 'vouchington-tooling/runner-port-policy'
 import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
 import { readStringLiteral } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
@@ -854,12 +845,6 @@ When enabled, a run that would otherwise pass fails through the reporter's `onEn
 and stderr lists each skipped test's title path and `file:line`. Every test whose latest attempt
 is `skipped` counts, including `test.fixme`, `test.skip`, and runtime `test.skip()`, because
 Playwright reports all of them as `skipped`. A run that already failed keeps its status.
-
-`listenOnLoopbackEphemeralPort(server, options?)` from `runner-port-policy` binds an ephemeral port
-outside the reserved runner range on IPv6 loopback (`::1`) and falls back to `127.0.0.1` only when the
-host reports `EAFNOSUPPORT` (for example a kernel booted with `ipv6.disable=1`). Any other bind error is
-rethrown. It resolves `{ host, port }` and accepts the same `EphemeralListenerOptions` (`isAllowedPort`,
-`listen`, `maxBindAttempts`, `policy`) as `listenOnRunnerUnreservedEphemeralPort`, whose bind-retry loop it reuses.
 
 ### Generated arbiter input
 

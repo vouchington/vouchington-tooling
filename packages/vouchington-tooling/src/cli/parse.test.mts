@@ -60,39 +60,6 @@ describe('parseCli', () => {
     })
   })
 
-  it('parses runner-port-policy flags', () => {
-    expect(parseCli(['node', 'vouchington', 'runner-port-policy'])).toEqual({
-      kind: 'runner-port-policy',
-    })
-    expect(parseCli(['node', 'vouchington', 'runner-port-policy', '--file', 'p.json'])).toEqual({
-      kind: 'runner-port-policy',
-      file: 'p.json',
-    })
-    expect(parseCli(['node', 'vouchington', 'runner-port-policy', '--reserved', '2200'])).toEqual({
-      kind: 'runner-port-policy',
-      reserved: 2200,
-    })
-  })
-
-  it('rejects invalid runner-port-policy options', () => {
-    expect(parseCli(['node', 'vouchington', 'runner-port-policy', '--file'])).toEqual({
-      kind: 'error',
-      message: '--file requires a path',
-    })
-    expect(parseCli(['node', 'vouchington', 'runner-port-policy', '--reserved'])).toEqual({
-      kind: 'error',
-      message: '--reserved requires a port',
-    })
-    expect(parseCli(['node', 'vouchington', 'runner-port-policy', '--reserved', 'nope'])).toEqual({
-      kind: 'error',
-      message: '--reserved must be an integer',
-    })
-    expect(parseCli(['node', 'vouchington', 'runner-port-policy', '--wat'])).toEqual({
-      kind: 'error',
-      message: 'unknown runner-port-policy option: --wat',
-    })
-  })
-
   it('forwards with-host-lock arguments', () => {
     expect(
       parseCli(['node', 'vouchington', 'with-host-lock', '--name', 'build', '--', 'true']),
@@ -147,11 +114,18 @@ describe('parseCli', () => {
       args: ['https://x', 'out'],
     })
     expect(
-      parseCli(['node', 'vouchington', 'allocate-browser-safe-ports', '2', '--policy', 'p.json']),
+      parseCli([
+        'node',
+        'vouchington',
+        'allocate-browser-safe-ports',
+        '2',
+        '--forbidden-ports',
+        'p.json',
+      ]),
     ).toEqual({
       kind: 'script',
       command: 'allocate-browser-safe-ports',
-      args: ['2', '--policy', 'p.json'],
+      args: ['2', '--forbidden-ports', 'p.json'],
     })
     expect(parseCli(['node', 'vouchington', 'prepare-trivy-db'])).toEqual({
       kind: 'script',

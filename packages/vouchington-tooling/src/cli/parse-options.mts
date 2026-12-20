@@ -3,24 +3,6 @@ import { parseOptions } from './parse-direct-options.mts'
 
 export { parseLinkSkill } from './parse-direct-options.mts'
 
-export function parseRunnerPortPolicy(args: readonly string[]): ParsedCli {
-  const options = parseOptions(args, ['file', 'reserved'], 'runner-port-policy', (flag) =>
-    flag === '--reserved' ? 'port' : 'path',
-  )
-  if ('kind' in options) return options
-  const file = options.values.file
-  const reservedValue = options.values.reserved
-  const reserved = reservedValue === undefined ? undefined : Number(reservedValue)
-  if (reservedValue !== undefined && !Number.isInteger(reserved)) {
-    return { kind: 'error', message: '--reserved must be an integer' }
-  }
-  return {
-    kind: 'runner-port-policy',
-    ...(file === undefined ? {} : { file }),
-    ...(reserved === undefined ? {} : { reserved }),
-  }
-}
-
 export function parseRequireUpToDate(args: readonly string[]): ParsedCli {
   const options = parseOptions(args, ['remote', 'branch'], 'require-up-to-date', 'name')
   if ('kind' in options) return options

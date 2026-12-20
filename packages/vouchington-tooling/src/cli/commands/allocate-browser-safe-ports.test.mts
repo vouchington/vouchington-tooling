@@ -1,6 +1,6 @@
 import { execFile as execFileCallback } from 'node:child_process'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -10,8 +10,6 @@ import { describe, expect, it, type TestContext } from 'vitest'
 const execFile = promisify(execFileCallback)
 const scriptPath = resolve('packages/vouchington-tooling/scripts/allocate-browser-safe-ports.py')
 const pythonScriptPath = JSON.stringify(scriptPath)
-const runnerPortPolicyPath = resolve('packages/vouchington-tooling/scripts/runner-port-policy.json')
-
 const prelude = `import importlib.util, errno, socket
 spec = importlib.util.spec_from_file_location('allocator', ${pythonScriptPath})
 allocator = importlib.util.module_from_spec(spec)
@@ -64,31 +62,15 @@ function parsePorts(stdout: string): number[] {
     .map((port) => Number.parseInt(port, 10))
 }
 
-async function withTemporaryCwd<T>(callback: (cwd: string) => Promise<T>): Promise<T> {
-  const cwd = await mkdtemp(join(tmpdir(), 'allocate-browser-safe-ports-'))
-  return callback(cwd).finally(() => rm(cwd, { force: true, recursive: true }))
-}
-
 describe('allocate-browser-safe-ports.py', () => {
-  it('accepts explicit policy and forbidden-port paths', async () => {
+  it('accepts explicit a custom forbidden-port list', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'allocate-policy-'))
-    const policy = join(directory, 'policy.json')
     const forbidden = join(directory, 'forbidden.json')
-    writeFileSync(
-      policy,
-      JSON.stringify({
-        reservedPortStart: 2200,
-        reservedPortEnd: 2215,
-        portsPerRunner: 16,
-        minimumRunnerSlot: 1,
-        maximumRunnerSlot: 1,
-      }),
-    )
     writeFileSync(forbidden, '[1,22]')
     try {
       const { stdout } = await execFile(
         'python3',
-        [scriptPath, '1', '--policy', policy, '--forbidden-ports', forbidden],
+        [scriptPath, '1', '--forbidden-ports', forbidden],
         { env: { ...process.env, GITHUB_ACTIONS: '' } },
       )
       expect(parsePorts(stdout)).toHaveLength(1)
@@ -109,44 +91,9 @@ describe('allocate-browser-safe-ports.py', () => {
     for (const port of ports) {
       expect(Number.isInteger(port)).toBe(true)
       expect(port).toBeGreaterThan(0)
-      expect(port < 2200 || port > 2999).toBe(true)
     }
   })
-  it('uses the slot-50 boundary of the deterministic runner slice', async () => {
-    const { stdout } = await runAllocator(
-      'install()\nprint(*allocator.allocate_ports(3, 1000, runner_slot=50))',
-    )
-
-    expect(parsePorts(stdout)).toEqual([2984, 2985, 2986])
-  })
-  it('recognizes the singular runner directory name from the current directory', async () => {
-    const { stdout } = await execFile('python3', [
-      '-B',
-      '-c',
-      `import importlib.util; spec = importlib.util.spec_from_file_location('allocator', ${pythonScriptPath}); allocator = importlib.util.module_from_spec(spec); spec.loader.exec_module(allocator); print(allocator.detect_runner_slot('', '/srv/actions-runner/8/_work/repo'))`,
-    ])
-
-    expect(stdout.trim()).toBe('8')
-  })
-  it('recognizes the plural runner directory name only with the canonical work path', async () => {
-    const { stdout } = await execFile('python3', [
-      '-B',
-      '-c',
-      `import importlib.util; spec = importlib.util.spec_from_file_location('allocator', ${pythonScriptPath}); allocator = importlib.util.module_from_spec(spec); spec.loader.exec_module(allocator); print(allocator.detect_runner_slot('/srv/actions-runners/9/_work/repo/repo', '/tmp'))`,
-    ])
-
-    expect(stdout.trim()).toBe('9')
-  })
-  it('uses no deterministic slot for a nonnumeric runner path', async () => {
-    const { stdout } = await execFile('python3', [
-      '-B',
-      '-c',
-      `import importlib.util; spec = importlib.util.spec_from_file_location('allocator', ${pythonScriptPath}); allocator = importlib.util.module_from_spec(spec); spec.loader.exec_module(allocator); print(allocator.detect_runner_slot('/srv/actions-runners/blue/_work/repo/repo', ''))`,
-    ])
-
-    expect(stdout.trim()).toBe('None')
-  })
-  it('skips reserved, Fetch-forbidden, and ephemeral-range candidates', async () => {
+  it('skips Fetch-forbidden, and ephemeral-range candidates', async () => {
     const { stdout } = await runAllocator(
       'allocator.read_ephemeral_range = lambda: (4047, 65535)\ninstall()\nprint(*allocator.allocate_ports(2000, 5000))',
     )
@@ -159,82 +106,12 @@ describe('allocate-browser-safe-ports.py', () => {
     ) as number[]
 
     expect(new Set(ports).size).toBe(2000)
-    expect(ports.filter((port) => port >= 2200 && port <= 2999)).toEqual([])
+    expect(ports).toContain(2200)
     expect(ports.filter((port) => forbidden.includes(port))).toEqual([])
     expect(Math.max(...ports)).toBeLessThan(4047)
   })
-  it('rejects leading-zero runner slots', async () => {
-    await expect(
-      execFile('python3', [
-        '-B',
-        '-c',
-        `import importlib.util; spec = importlib.util.spec_from_file_location('allocator', ${pythonScriptPath}); allocator = importlib.util.module_from_spec(spec); spec.loader.exec_module(allocator); allocator.detect_runner_slot('/srv/actions-runner/01/_work/repo', '')`,
-      ]),
-    ).rejects.toMatchObject({
-      stderr: expect.stringContaining('runner slot 01 must use canonical decimal spelling'),
-    })
-  })
-  it('skips an occupied first port in a deterministic slice', async () => {
-    const { stdout } = await runAllocator(
-      'install(lambda family, address: refuse(errno.EADDRINUSE) if address[1] == 2200 else None)\nprint(*allocator.allocate_ports(2, 1000, runner_slot=1))',
-    )
-
-    expect(parsePorts(stdout)).toEqual([2201, 2202])
-  })
-  it('fails closed for an invalid numeric runner slot', async () => {
-    await expect(
-      withTemporaryCwd((cwd) =>
-        execFile('python3', [scriptPath, '1'], {
-          cwd,
-          env: {
-            ...process.env,
-            GITHUB_ACTIONS: 'true',
-            GITHUB_WORKSPACE: '/opt/actions-runner/51/_work/repo/repo',
-          },
-        }),
-      ),
-    ).rejects.toMatchObject({
-      stderr: expect.stringContaining('runner slot 51 is outside the supported range 1-50'),
-    })
-  })
-
-  it('fails before allocation when a runner-slice request exceeds capacity', async () => {
-    await expect(
-      withTemporaryCwd((cwd) =>
-        execFile('python3', [scriptPath, '17'], {
-          cwd,
-          env: {
-            ...process.env,
-            GITHUB_ACTIONS: 'true',
-            GITHUB_WORKSPACE: '/opt/actions-runner/1/_work/repo/repo',
-          },
-        }),
-      ),
-    ).rejects.toMatchObject({
-      stderr: expect.stringContaining('requested 17 ports exceeds runner slice capacity 16'),
-    })
-  })
-
-  it('allocates a deterministic slice on Linux without reading host configuration', async () => {
-    const { stdout } = await runAllocator(
-      'install()\nprint(*allocator.allocate_ports(2, 1000, runner_slot=2))',
-    )
-
-    expect(parsePorts(stdout)).toEqual([2216, 2217])
-  })
-  it('rejects boolean values in the runner port policy', async () => {
-    const { stdout } = await execFile('python3', [
-      '-B',
-      '-c',
-      `import importlib.util, json, pathlib, tempfile; spec = importlib.util.spec_from_file_location('allocator', ${pythonScriptPath}); allocator = importlib.util.module_from_spec(spec); spec.loader.exec_module(allocator);\nwith tempfile.TemporaryDirectory() as directory:\n path = pathlib.Path(directory) / 'policy.json'; path.write_text(json.dumps({'reservedPortStart': True, 'reservedPortEnd': 2999, 'portsPerRunner': 16, 'minimumRunnerSlot': 1, 'maximumRunnerSlot': 50}))\n try:\n  allocator.load_runner_port_policy(path)\n except RuntimeError as error:\n  print(error)`,
-    ])
-
-    expect(stdout).toContain('invalid runner port policy')
-  })
-
   it('keeps Fetch-forbidden ports in one shared list', () => {
     const source = readFileSync(scriptPath, 'utf8')
-    const policy = JSON.parse(readFileSync(runnerPortPolicyPath, 'utf8'))
 
     const forbidden = JSON.parse(
       readFileSync(
@@ -243,43 +120,24 @@ describe('allocate-browser-safe-ports.py', () => {
       ),
     )
     expect(source).toContain('from __future__ import annotations')
-    expect(source).toContain('--policy')
     expect(source).toContain('--forbidden-ports')
     expect(source).toContain('SCRIPT_DIR / "fetch-forbidden-ports.json"')
-    expect(source).toContain('SCRIPT_DIR / "runner-port-policy.json"')
     expect(source).not.toContain('ip_local_reserved_ports')
     expect(source).not.toContain('docker version')
-    expect(policy).toEqual({
-      reservedPortStart: 2200,
-      reservedPortEnd: 2999,
-      portsPerRunner: 16,
-      minimumRunnerSlot: 1,
-      maximumRunnerSlot: 50,
-    })
     expect(forbidden).toEqual(expect.arrayContaining([1, 22, 4045, 4190, 6667, 6679, 10_080]))
   })
 
   it('reports the actual number of exhausted allocation candidates', async () => {
     const { stdout } = await runAllocator(
       `install(lambda family, address: refuse(errno.EADDRINUSE))
-for runner_slot, max_attempts in ((1, 7), (None, 7)):
-    try:
-        allocator.allocate_ports(1, max_attempts, runner_slot)
-    except RuntimeError as error:
-        print(error)`,
+try:
+    allocator.allocate_ports(1, 7)
+except RuntimeError as error:
+    print(error)`,
     )
-
-    expect(stdout.trim().split('\n')).toStrictEqual([
-      'failed to allocate 1 ports after 16 bind attempts from runner slice 1',
+    expect(stdout.trim()).toBe(
       'failed to allocate 1 ports after 7 bind attempts from non-ephemeral ports',
-    ])
-  })
-  it('skips Fetch-forbidden ports inside a runner slice', async () => {
-    const { stdout } = await runAllocator(
-      'allocator.CHROMIUM_RESTRICTED_PORTS = frozenset({2200})\ninstall()\nprint(*allocator.allocate_ports(2, 1000, runner_slot=1))',
     )
-
-    expect(parsePorts(stdout)).toEqual([2201, 2202])
   })
 
   it('skips a port that is only in use on ::1', async () => {
