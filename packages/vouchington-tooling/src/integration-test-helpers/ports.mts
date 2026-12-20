@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process'
 import { randomInt } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import net from 'node:net'
-import { listenOnRunnerUnreservedEphemeralPort } from '../runner-port-policy/index.mts'
 import { isFetchSafePort } from './fetch-ports.mts'
 
 const LOWEST_UNPRIVILEGED_PORT = 1024
@@ -51,15 +50,20 @@ export async function allocateReservedPorts(
   }
 }
 
-/** Binds `server` on `127.0.0.1` to an ephemeral port that is both runner-unreserved and Fetch-safe. */
+/** Binds `server` on `127.0.0.1` to an ephemeral port that is Fetch-safe. */
 export async function listenOnFetchSafeEphemeralPort(
   server: net.Server,
   listen: ListenOnLoopback = listenOnLoopback,
 ): Promise<number> {
-  return listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1', {
-    isAllowedPort: isFetchSafePort,
-    listen: async (candidate) => listen(candidate, 0),
-  })
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- retry only after releasing the previous binding
+    await listen(server, 0)
+    const { port, release } = toReservedPort(server)
+    if (isFetchSafePort(port)) return port
+    // oxlint-disable-next-line no-await-in-loop -- the next bind needs the same server
+    await release()
+  }
+  throw new Error('Failed to bind a Fetch-safe ephemeral port after 100 attempts')
 }
 
 /** Binds `server` on `127.0.0.1` to a Fetch-safe ephemeral port and returns its `http://127.0.0.1:<port>` origin. */

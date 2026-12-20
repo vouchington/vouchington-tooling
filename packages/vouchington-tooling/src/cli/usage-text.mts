@@ -3,7 +3,6 @@ import { POLICY_COMMANDS, POLICY_USAGE } from './usage-text-policy.mts'
 export const USAGE = `Usage: vouchington <command> [options]
 
 Commands:
-  runner-port-policy   Print or validate a runner port policy
   with-host-lock       Run a command under a host-wide lock
   host-storage         Check free space on caller-supplied paths
   gha-runtime-audit             Audit successful GitHub Actions job runtimes
@@ -39,11 +38,6 @@ Options:
   -h, --help       Show this help
   -v, --version    Print the package version
 
-runner-port-policy
-  (no args)              Print the shipped policy as JSON
-  --file <path>          Validate and print a policy file
-  --reserved <port>      Print true if the port is reserved
-
 with-host-lock
   --name <family>
   [--slots <n>]
@@ -73,7 +67,7 @@ gha-workspace-policy [--root <directory>] [--workflow-directory <directory>] [--
 gha-output <name>
 gha-needs-results [label]
 download-with-diagnostics <url> <destination> [-- curl-args...]
-allocate-browser-safe-ports <count> [--policy path] [--forbidden-ports path]
+allocate-browser-safe-ports <count> [--forbidden-ports path]
 prepare-trivy-db
 gha-artifacts-cleanup run --run-id <id> [--keep-pattern glob] [--delete-pattern glob] [--patterns-file json]
 gha-artifacts-cleanup sweep --older-than-hours <n> [--keep-pattern glob] [--delete-pattern glob] [--patterns-file json]

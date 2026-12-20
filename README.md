@@ -156,15 +156,13 @@ the same `success`/`skipped` acceptance rule.
 ```bash
 vouchington --help
 vouchington --version
-vouchington runner-port-policy
-vouchington runner-port-policy --reserved 2200
 vouchington with-host-lock --name expensive-build --timeout-seconds 60 -- make build
 vouchington gha-runtime-audit --pr-workflow CI --push-workflow '/^Main CI \\(.+\\)$/'
 vouchington ast-grep-pack
 vouchington gha-output name
 vouchington gha-needs-results
 vouchington download-with-diagnostics <url> <destination>
-vouchington allocate-browser-safe-ports 2 --policy ./policy.json --forbidden-ports ./ports.json
+vouchington allocate-browser-safe-ports 2 --forbidden-ports ./ports.json
 vouchington prepare-trivy-db
 vouchington gha-artifacts-cleanup run --run-id 123 --keep-pattern 'plan-*'
 vouchington agent-issue-labels labels-from-paths --labeler .github/labeler.yml src/a.ts
@@ -188,7 +186,6 @@ Use its `configure-agents.sh` and `diagnose-agents.sh`; see [the migration note]
 Subpath imports keep consumers off modules they do not need. Heavy parsers are optional:
 
 ```ts
-import { isRunnerReservedPort, runnerPortPolicy } from 'vouchington-tooling/runner-port-policy'
 import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
 import { readStringLiteral } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'

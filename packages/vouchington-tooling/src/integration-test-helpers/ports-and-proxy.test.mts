@@ -122,7 +122,7 @@ describe('ports helpers', () => {
   })
 
   it('retries Fetch-forbidden ephemeral ports and formats loopback origin', async () => {
-    const boundPorts = [4045, 4046]
+    const boundPorts = [4045, 2200]
     const fakeServer = {
       address: () => ({ address: '127.0.0.1', family: 'IPv4', port: 4045 }),
       close: (cb: (err?: Error) => void) => cb(),
@@ -133,7 +133,13 @@ describe('ports helpers', () => {
     }
     await expect(
       listenOnFetchSafeEphemeralPort(fakeServer as unknown as Server, listen),
-    ).resolves.toBe(4046)
+    ).resolves.toBe(2200)
+    const close = vi.spyOn(fakeServer, 'close')
+    fakeServer.address = () => ({ address: '127.0.0.1', family: 'IPv4', port: 4045 })
+    await expect(
+      listenOnFetchSafeEphemeralPort(fakeServer as unknown as Server, async () => {}),
+    ).rejects.toThrow('after 100 attempts')
+    expect(close).toHaveBeenCalledTimes(100)
 
     const realServer = http.createServer((_req, res) => res.end('ok'))
     cleanups.push(() => closeServer(realServer))

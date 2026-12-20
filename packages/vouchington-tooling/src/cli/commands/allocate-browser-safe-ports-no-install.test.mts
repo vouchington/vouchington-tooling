@@ -11,7 +11,6 @@ const sourceScript = join(packageDirectory, 'scripts/allocate-browser-safe-ports
 const requiredFiles = [
   'package/scripts/allocate-browser-safe-ports.py',
   'package/scripts/fetch-forbidden-ports.json',
-  'package/scripts/runner-port-policy.json',
 ]
 const contract =
   'The allocator must stay stdlib-only and self-contained: CI runs it from the extracted ' +
@@ -88,11 +87,10 @@ describe('allocate-browser-safe-ports.py no-install contract', () => {
     expect(new Set(ports).size).toBe(4)
     for (const port of ports) {
       expect(Number.isInteger(port)).toBe(true)
-      expect(port < 2200 || port > 2999).toBe(true)
     }
   })
 
-  it('imports only stdlib modules and reads only its two JSON siblings', async () => {
+  it('imports only stdlib modules and reads only its Fetch port list', async () => {
     const { stdout } = await execFile('python3', ['-I', '-c', closureScript, sourceScript])
     const closure = JSON.parse(stdout) as {
       nonStdlib: string[]
@@ -104,9 +102,6 @@ describe('allocate-browser-safe-ports.py no-install contract', () => {
     expect(closure.modules).toContain('__future__')
     expect(closure.nonStdlib, contract).toEqual([])
     expect(closure.dynamic, contract).toEqual([])
-    expect(closure.scriptDirPaths, contract).toEqual([
-      'fetch-forbidden-ports.json',
-      'runner-port-policy.json',
-    ])
+    expect(closure.scriptDirPaths, contract).toEqual(['fetch-forbidden-ports.json'])
   })
 })

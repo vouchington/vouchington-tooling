@@ -6,7 +6,6 @@ import { runAgentIssueLabels } from './commands/agent-issue-labels.mts'
 import { runGhaArtifactsCleanup } from './commands/gha-artifacts-cleanup.mts'
 import { runGhaRuntimeAudit } from './commands/gha-runtime-audit.mts'
 import { runGitleaksDirectoryScanCommand } from './commands/gitleaks-directory-scan.mts'
-import { runRunnerPortPolicy } from './commands/runner-port-policy.mts'
 import { runScript } from './commands/spawn-script.mts'
 import { runNugetCentralVersionCommand } from './commands/nuget-central-version.mts'
 import { runDeadCodeCli } from '../dead-code/cli.mts'
@@ -45,8 +44,6 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       process.stderr.write(`vouchington: ${parsed.message}\n`)
       printUsage(process.stderr)
       return 2
-    case 'runner-port-policy':
-      return runRunnerPortPolicy(parsed)
     case 'with-host-lock':
       return runWithHostLock(parsed.args)
     case 'host-storage':
