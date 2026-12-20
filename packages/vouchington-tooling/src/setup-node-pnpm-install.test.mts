@@ -146,6 +146,7 @@ describe('setup-node-pnpm install options', () => {
     ])
     expect(buildArgs(false, 'web...\ntooling...')).toEqual([
       ...buildArgs(false),
+      '--fail-if-no-match',
       '--filter',
       'web...',
       '--filter',
@@ -154,6 +155,10 @@ describe('setup-node-pnpm install options', () => {
     expect(buildArgs(true)).toContain('--ignore-scripts')
     expect(buildArgs(false)).not.toContain('--ignore-scripts')
   }, 30_000)
+
+  it('requires a match even for a single selector', () => {
+    expect(buildArgs(false, 'web')).toContain('--fail-if-no-match')
+  })
 })
 
 describe('setup-node-pnpm install.mjs', () => {
@@ -172,6 +177,7 @@ describe('setup-node-pnpm install.mjs', () => {
       })
       const command = [
         ...buildArgs(ignoreScripts),
+        '--fail-if-no-match',
         '--filter',
         '@vouchington/web...',
         '--filter',

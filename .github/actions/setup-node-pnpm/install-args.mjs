@@ -18,7 +18,7 @@ function filterArgs(raw) {
     }
     args.push('--filter', selector)
   }
-  return args
+  return args.length ? ['--fail-if-no-match', ...args] : []
 }
 
 export function buildArgs(ignoreScripts, filters = '') {

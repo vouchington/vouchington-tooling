@@ -43,6 +43,9 @@ Pin these composite actions the same way as the others (full commit SHA, trailin
       tooling...
   ```
 
+  With filters set, the action passes `--fail-if-no-match`. pnpm 12 fails if no projects
+  match, but a match for one selector can hide a typo in another.
+
   Downloads and install share `deadline-seconds` (270 by default). On upgrade,
   `install-attempt-timeout-seconds` changes from an 80-second fixed limit to a 15-second
   inactivity limit. Existing overrides now measure inactivity. Each attempt streams append-only
