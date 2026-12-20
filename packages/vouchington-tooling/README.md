@@ -2,8 +2,7 @@
 
 Libraries and the `vouchington` CLI.
 
-The [workflow and compiler primitives](docs/workflow-and-compiler.md) provide consumer supplied
-GitHub Actions policy checks and compiler host freshness with bounded build settlement.
+The [workflow policy helpers](docs/workflow-policy.md) check GitHub Actions workflows against caller-supplied policies.
 
 [`config-inventory`](../../docs/config-inventory.md) collects environment, dynamic-configuration,
 and package-manager evidence using caller-owned file roles and policies.
@@ -16,8 +15,7 @@ declaration name, route label, factory pattern, and exception.
 npm install vouchington-tooling
 # optional, only if you import vouchington-tooling/sql-ast
 npm install @libpg-query/parser
-# optional, for compiler-build, contract-schema type queries, finite-enum-ripple,
-# or post-publication-inventory
+# optional, for finite-enum-ripple or post-publication-inventory
 # (classic compiler API; typescript@7's package root is version-only)
 npm install @typescript/typescript6
 # optional, only if you use the Vitest reporter export
@@ -814,15 +812,6 @@ validated. `runnablePlaywrightTest` removes whole-test skip methods from the pub
 `playwrightWebServerLogDir`, `shellQuote`, `withNodeOption`, `parseMaxWorkers`, and
 `assetHostResolverRule`; the OpenTelemetry preload path and extra reporters are parameters.
 
-`next-navigation-mock`, `jsdom-stubs` and `input-otp-mock` are test-only helpers for Vitest component
-tests; `next` and `react` are optional peers, and each subpath imports only what it needs.
-`vi.mock('next/navigation', () => navMockModule)` swaps in a singleton router whose spies and
-state (`setSearchParams`, `setPathname`, `setParams`, `reset`) come from `createNavMock()`.
-`installJsdomStubs()` adds no-op `ResizeObserver`, `IntersectionObserver`, `matchMedia` and
-`scrollIntoView` only where jsdom lacks them. `installMemoryLocalStorage()` swaps in an in-memory
-`localStorage` and returns it so `afterEach` can clear it. `vi.mock(import('input-otp'),
-inputOtpMockFactory)` replaces the library's post-teardown timer with a plain input.
-
 `playwright` monitors browser console errors, web errors, dialogs, page crashes, and failed
 requests during Playwright tests. `@playwright/test` is an optional peer. `createBrowserTest` and
 `withMonitoredPage` install the generic telemetry blocks (Google Tag Manager, Google Analytics, and
@@ -883,29 +872,6 @@ reject incomplete projections and retain their own snapshot-dependent replay ver
 loads no optional parser peer at runtime and implements no replay-safety policy. Its public
 `GeneratedArbiterConflict` contract is structural, so importing snapshot declarations does not
 require the optional peer either.
-
-### Contract schema type queries
-
-`getExportedTypeFacts` and `getCallRowTypeFacts` use an existing TypeScript `Program` from the
-`contract-schema` subpath. Every request must also pass `typescript`, the same TypeScript compiler
-API instance that created that `Program`. The source-file recognition check is a compatibility
-guard, and callers remain responsible for pairing the same compiler instance; the query uses the
-supplied API for compiler operations. Pass the exact `SourceFile.fileName`, an exported name or exact call
-expression text, and only the property names and exported comparison types the consumer needs.
-Facts include the displayed type, whether it is `any`, requested property displays, and requested
-assignability booleans. `defaultTypeParameterIndex` selects an exported generic default;
-direct defaults and direct references to preceding defaults are supported. Dependent composite
-defaults and uninstantiated generic type declarations used as assignability targets fail with an
-instruction to export and select a named instantiated type. Generic function values remain valid
-compiler-backed comparison targets. Default lookup uses an outer class, interface, or type-alias
-parameter list when present; otherwise it uses the first checker-visible call or construct
-signature, never a hidden implementation or a later overload.
-`rowSource: 'typeArgument'` selects a call's explicit type argument, while
-`rowSource: 'awaitedRows'` selects `Awaited<ReturnType>.rows[number]`.
-Call results are source ordered and include one-based line and column. An absent call returns an
-empty array so the consumer can enforce its own cardinality; a selected call missing its requested
-row type fails with a descriptive error. The package does not choose source files, expected
-properties, or contract policy.
 
 ## Linking skills
 

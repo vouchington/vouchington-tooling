@@ -211,11 +211,6 @@
       "import": "./dist/workflow-policy/index.mjs",
       "default": "./dist/workflow-policy/index.mjs"
     },
-    "./compiler-build": {
-      "types": "./dist/compiler-build/index.d.mts",
-      "import": "./dist/compiler-build/index.mjs",
-      "default": "./dist/compiler-build/index.mjs"
-    },
     "./gh-api-shell-quoting": {
       "types": "./dist/gh-api-shell-quoting/index.d.mts",
       "import": "./dist/gh-api-shell-quoting/index.mjs",
@@ -241,21 +236,6 @@
       "types": "./dist/post-publication-inventory/index.d.mts",
       "import": "./dist/post-publication-inventory/index.mjs",
       "default": "./dist/post-publication-inventory/index.mjs"
-    },
-    "./next-navigation-mock": {
-      "types": "./dist/next-navigation-mock/index.d.mts",
-      "import": "./dist/next-navigation-mock/index.mjs",
-      "default": "./dist/next-navigation-mock/index.mjs"
-    },
-    "./jsdom-stubs": {
-      "types": "./dist/jsdom-stubs/index.d.mts",
-      "import": "./dist/jsdom-stubs/index.mjs",
-      "default": "./dist/jsdom-stubs/index.mjs"
-    },
-    "./input-otp-mock": {
-      "types": "./dist/input-otp-mock/index.d.mts",
-      "import": "./dist/input-otp-mock/index.mjs",
-      "default": "./dist/input-otp-mock/index.mjs"
     },
     "./worker-query-profile": {
       "types": "./dist/worker-query-profile/index.d.mts",
@@ -307,15 +287,10 @@
     "@ast-grep/cli": "0.51.3",
     "@playwright/test": "1.66.0",
     "@types/picomatch": "^4.0.3",
-    "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0",
     "@vouchington/postgres": "0.7.0",
     "@vouchington/worker-runtime": "0.3.2",
     "glide-mq": "^0.20.0",
-    "next": "16.5.1",
     "no-mistakes": "0.110.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
     "smol-toml": "1.9.1",
     "typescript5": "npm:typescript@5.9.3"
   },
@@ -323,9 +298,7 @@
     "@playwright/test": ">=1.64.1",
     "@vouchington/postgres": ">=0.6.4",
     "@vouchington/worker-runtime": ">=0.2.1",
-    "next": ">=15",
     "no-mistakes": "*",
-    "react": ">=18",
     "typescript": ">=5",
     "vitest": ">=5"
   },
@@ -333,13 +306,7 @@
     "@playwright/test": {
       "optional": true
     },
-    "next": {
-      "optional": true
-    },
     "no-mistakes": {
-      "optional": true
-    },
-    "react": {
       "optional": true
     },
     "typescript": {
