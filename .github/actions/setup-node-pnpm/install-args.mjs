@@ -1,5 +1,5 @@
 // pnpm 12 accepts only --fetch-timeout as a flag; the retry settings go through --config.*.
-export const FETCH_FLAGS = [
+const FETCH_FLAGS = [
   '--fetch-timeout=15000',
   '--config.fetch-retries=3',
   '--config.fetch-retry-mintimeout=1000',

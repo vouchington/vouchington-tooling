@@ -10,9 +10,8 @@ const script = join(
   resolve(dirname(fileURLToPath(import.meta.url)), '../../..'),
   '.github/actions/setup-node-pnpm/install.mjs',
 )
-const { buildArgs, FETCH_FLAGS } = (await import(join(dirname(script), 'install-args.mjs'))) as {
+const { buildArgs } = (await import(join(dirname(script), 'install-args.mjs'))) as {
   buildArgs: (ignoreScripts: boolean, filters?: string) => string[]
-  FETCH_FLAGS: string[]
 }
 const { parseOptions, makeKiller, runAttempt, MAX_TIMER_MS } = (await import(script)) as {
   parseOptions: (env: Record<string, string | undefined>) => {
@@ -135,16 +134,13 @@ describe('setup-node-pnpm install options', () => {
   }, 30_000)
 
   it('builds append-only info args for progress detection', () => {
-    expect(FETCH_FLAGS).toEqual([
+    expect(buildArgs(false)).toEqual([
+      'install',
+      '--frozen-lockfile',
       '--fetch-timeout=15000',
       '--config.fetch-retries=3',
       '--config.fetch-retry-mintimeout=1000',
       '--config.fetch-retry-maxtimeout=5000',
-    ])
-    expect(buildArgs(false)).toEqual([
-      'install',
-      '--frozen-lockfile',
-      ...FETCH_FLAGS,
       '--reporter=append-only',
       '--loglevel=info',
     ])
