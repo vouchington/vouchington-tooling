@@ -282,7 +282,7 @@
     "@ast-grep/cli": "0.51.3",
     "@playwright/test": "1.66.0",
     "@types/picomatch": "^4.0.3",
-    "@vouchington/postgres": "0.7.0",
+    "@vouchington/postgres": "0.8.0",
     "@vouchington/worker-runtime": "0.3.2",
     "glide-mq": "^0.20.0",
     "no-mistakes": "0.110.0",
