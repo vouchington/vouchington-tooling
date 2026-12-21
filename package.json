@@ -38,7 +38,7 @@
     "eslint-plugin-no-mistakes": "^0.114.0",
     "github-actionlint": "^1.7.12",
     "jscpd": "5.4.3",
-    "knip": "^6.55.0",
+    "knip": "^6.56.0",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
