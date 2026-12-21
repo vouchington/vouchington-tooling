@@ -269,7 +269,7 @@
   "dependencies": {
     "@types/mdast": "4.0.4",
     "@types/unist": "3.0.3",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "coverage-check": "0.18.2",
     "csv-parse": "7.0.3",
     "picomatch": "4.0.7",
