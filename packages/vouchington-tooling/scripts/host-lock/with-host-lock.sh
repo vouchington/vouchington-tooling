@@ -213,6 +213,20 @@ owned_directory_is_stale() {
 reaper_owner_pid=''
 reaper_owner_token=''
 
+# `mkdir` alone is not an atomic lock: uutils coreutils (the default on Ubuntu
+# 25.10 and later) checks that the path is missing and then creates it, so
+# callers racing on one path can all exit 0. After `mkdir` succeeds, an
+# O_EXCL create (noclobber) inside the directory has exactly one winner. A
+# loser leaves the winner's directory alone.
+claim_new_directory() {
+  claimed_directory=$1
+  mkdir "$claimed_directory" 2>/dev/null || return 1
+  (
+    set -C
+    : >"$claimed_directory/owner.claim"
+  ) 2>/dev/null
+}
+
 owns_reaper() {
   current_reaper_pid=$(sed -n '1p' "$reap_dir/owner.pid" 2>/dev/null || true)
   current_reaper_token=$(sed -n '1p' "$reap_dir/owner.token" 2>/dev/null || true)
@@ -257,7 +271,7 @@ lock_is_reclaimable() {
 
 reclaim_stale_lock() {
   recover_stale_reaper || true
-  mkdir "$reap_dir" 2>/dev/null || return 1
+  claim_new_directory "$reap_dir" || return 1
   reaper_owner_pid=$$
   reaper_owner_token="reaper-$$-$(date +%s)-$RANDOM"
   printf '%s\n' "$reaper_owner_pid" >"$reap_dir/owner.pid"
@@ -271,7 +285,7 @@ reclaim_stale_lock() {
 
 try_acquire_selected_slot() {
   [ ! -d "$reap_dir" ] || return 1
-  mkdir "$lock_dir" 2>/dev/null || return 1
+  claim_new_directory "$lock_dir" || return 1
   acquired=1
 }
 

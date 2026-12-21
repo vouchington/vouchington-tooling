@@ -9,7 +9,10 @@ import {
   hostLockArgs,
   hostLockEnv,
   hostLockScript,
+  completion,
   makeHome,
+  spawnHostLock,
+  waitForPath,
 } from './with-host-lock.test-helpers.mts'
 
 describe('with-host-lock.sh filesystem safety', () => {
@@ -49,6 +52,53 @@ describe('with-host-lock.sh filesystem safety', () => {
       await expect(stat(lock)).resolves.toBeDefined()
     },
   )
+
+  // uutils coreutils (Ubuntu 25.10+) `mkdir` can exit 0 for a path another
+  // process just created. This shim makes every lock-directory `mkdir` do that,
+  // so a caller must not treat a successful `mkdir` as proof it owns the lock.
+  it('does not acquire a held lock when mkdir also succeeds for the loser', async () => {
+    const home = await makeHome()
+    const shimBin = join(home, 'shim-bin')
+    const ready = join(home, 'holder-ready')
+    const release = join(home, 'holder-release')
+    const marker = join(home, 'loser-ran')
+    const { stdout: realMkdir } = await execFileAsync('which', ['mkdir'])
+    await mkdir(shimBin)
+    await writeFile(
+      join(shimBin, 'mkdir'),
+      `#!/usr/bin/env bash
+case "$1" in
+  *.lock.d | *.lock.reap.d) [ -d "$1" ] || ${realMkdir.trim()} "$1"; exit $? ;;
+esac
+exec ${realMkdir.trim()} "$@"
+`,
+      { mode: 0o755 },
+    )
+
+    const holder = completion(
+      spawnHostLock(home, 'expensive-build', 5, [
+        'bash',
+        '-c',
+        'touch "$1"; while [ ! -e "$2" ]; do sleep 0.02; done',
+        'host-lock-test',
+        ready,
+        release,
+      ]),
+    )
+    await waitForPath(ready)
+
+    const loser = await completion(
+      spawnHostLock(home, 'expensive-build', 2, ['touch', marker], {
+        PATH: `${shimBin}:${process.env.PATH ?? ''}`,
+      }),
+    )
+    await writeFile(release, '')
+
+    expect(loser.code).toBe(1)
+    expect(loser.stderr).toContain('not acquired')
+    await expect(stat(marker)).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(holder).resolves.toMatchObject({ code: 0 })
+  }, 30_000)
 
   it('treats permission denial as live and uses ps for ambiguous probes', async () => {
     const source = await readFile(hostLockScript, 'utf8')
