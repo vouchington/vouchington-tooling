@@ -43,6 +43,12 @@ echo "$@" >> "$FAKE_LOG"
 n=$(wc -l < "$FAKE_LOG" | tr -d ' ')
 mode=$(echo "$FAKE_BEHAVIOR" | cut -d, -f"$n")
 case "$mode" in
+  download) echo $$ > "$FAKE_PID"; sleep 1.6; exit 0 ;;
+  wakeups) for i in 1 2 3 4 5 6; do
+      printf '12345678' > /dev/null
+      sleep 0.25
+    done
+    exit 7 ;;
   silent) mkdir -p node_modules/.pnpm
     for i in 1 2 3 4 5 6; do
       printf '%8192s' x >> node_modules/.pnpm/partial.tgz
@@ -73,6 +79,16 @@ async function install(behavior: string, env: Record<string, string | undefined>
   writeFileSync(log, '')
   writeFileSync(join(dir, 'pnpm'), fakePnpm)
   chmodSync(join(dir, 'pnpm'), 0o755)
+  if (behavior.startsWith('download,')) {
+    writeFileSync(
+      join(dir, 'ss'),
+      `#!/bin/sh
+echo x >> samples
+echo "pid=$(cat "$FAKE_PID"), sk:a bytes_received:$(wc -l < samples)"
+`,
+      { mode: 0o755 },
+    )
+  }
   const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>(
     (done) => {
       const child = spawn(process.execPath, [script], {
@@ -210,6 +226,25 @@ describe('setup-node-pnpm install.mjs', () => {
     expect(result.stdout).not.toContain('::warning::')
   }, 30_000)
 
+  it.runIf(process.platform === 'linux')(
+    'retries despite repeated eight-byte non-file writes',
+    async () => {
+      const result = await install('wakeups,ok')
+      expect(result.code).toBe(0)
+      expect(result.calls).toHaveLength(2)
+      expect(result.stderr).toContain('(idle), last progress: none')
+    },
+  )
+
+  it.runIf(process.platform === 'linux')(
+    'keeps a silent download alive on one received byte per sample',
+    async () => {
+      const result = await install('download,fail')
+      expect(result.code).toBe(0)
+      expect(result.calls).toHaveLength(1)
+    },
+  )
+
   it('keeps a silent download alive while its file grows across idle windows', async () => {
     const result = await install('silent,fail')
     expect(result.code).toBe(0)
@@ -227,6 +262,7 @@ describe('setup-node-pnpm install.mjs', () => {
   it('stops even a progressing install at the shared deadline', async () => {
     const result = await install('progress,ok', { SETUP_NODE_PNPM_DEADLINE_SECONDS: '2' })
     expect(result.stderr).toContain('deadline 2s exceeded')
+    expect(result.stderr).toMatch(/\(deadline\), last progress: stdout \+\d+ bytes/u)
     expect(result.calls).toHaveLength(1)
     expect(result.code).toBe(1)
   })
@@ -421,15 +457,20 @@ describe('pnpm TCP progress', () => {
   })
 
   it('detects growth on a surviving socket when a larger socket closes', async () => {
-    const { socketBytes, grew } = (await import(join(dirname(script), 'install-counters.mjs'))) as {
+    const { socketBytes, growthBytes } = (await import(
+      join(dirname(script), 'install-counters.mjs')
+    )) as {
       socketBytes: (output: string, pid: number) => Map<string, number>
-      grew: (before: Map<string, number>, after: Map<string, number>) => boolean
+      growthBytes: (before: Map<string, number>, after: Map<string, number>) => number
     }
     const before = socketBytes('pid=7, sk:a bytes_received:65536\npid=7, sk:b bytes_received:1', 7)
     const after = socketBytes('pid=7, sk:b bytes_received:8193', 7)
-    expect(grew(before, after)).toBe(true)
+    expect(growthBytes(before, after)).toBe(8192)
     expect(
-      grew(before, socketBytes('pid=7, sk:b bytes_received:1\npid=71, sk:c bytes_received:99', 7)),
-    ).toBe(false)
+      growthBytes(
+        before,
+        socketBytes('pid=7, sk:b bytes_received:1\npid=71, sk:c bytes_received:99', 7),
+      ),
+    ).toBe(0)
   })
 })
