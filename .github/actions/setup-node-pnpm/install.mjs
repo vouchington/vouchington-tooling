@@ -69,35 +69,39 @@ export function runAttempt(
       detached: platform !== 'win32',
     })
     let output = ''
-    let outputBytes = 0
+    let lastProgress = 'none'
     for (const [stream, sink] of [
       [child.stdout, process.stdout],
       [child.stderr, process.stderr],
     ]) {
       stream.on('data', (chunk) => {
-        outputBytes += chunk.length
-        refresh()
+        refresh(stream === child.stdout ? 'stdout' : 'stderr', chunk.length)
         sink.write(chunk)
         output = (output + chunk).slice(-OUTPUT_TAIL_CHARS)
       })
     }
     let timedOut = false
     let killTimer
-    function stop() {
+    function stop(reason) {
       if (timedOut) return
       timedOut = true
+      console.error(
+        `setup-node-pnpm: stopping pnpm install (${reason}), last progress: ${lastProgress}`,
+      )
       kill(child.pid, 'SIGTERM')
       killTimer = setTimeout(
         () => kill(child.pid, 'SIGKILL'),
         Math.min(graceMs, endMs - Date.now()),
       )
     }
-    const idle = setTimeout(stop, timeoutMs)
-    const hard = setTimeout(stop, endMs - Date.now() - graceMs)
-    function refresh() {
-      if (!timedOut) idle.refresh()
+    const idle = setTimeout(stop, timeoutMs, 'idle')
+    const hard = setTimeout(stop, endMs - Date.now() - graceMs, 'deadline')
+    function refresh(source, bytes) {
+      if (timedOut) return
+      lastProgress = `${source} +${bytes} bytes`
+      idle.refresh()
     }
-    const unwatch = watchProgress(child.pid, timeoutMs, refresh, () => outputBytes)
+    const unwatch = watchProgress(child.pid, timeoutMs, refresh)
     function clearTimers() {
       unwatch()
       clearTimeout(idle)

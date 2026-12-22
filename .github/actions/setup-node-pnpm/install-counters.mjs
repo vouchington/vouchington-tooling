@@ -8,11 +8,12 @@ export function socketBytes(stdout, pid) {
   return bytes
 }
 
-export function grew(previous, current) {
+export function growthBytes(previous, current) {
+  let total = 0
   for (const [key, bytes] of current) {
-    if (bytes > (previous.get(key) ?? 0)) return true
+    total += Math.max(0, bytes - (previous.get(key) ?? 0))
   }
-  return false
+  return total
 }
 
 export function nettopBytes(stdout, pid) {
