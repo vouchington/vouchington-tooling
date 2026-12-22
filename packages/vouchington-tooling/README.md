@@ -817,6 +817,14 @@ and stderr lists each skipped test's title path and `file:line`. Every test whos
 is `skipped` counts, including `test.fixme`, `test.skip`, and runtime `test.skip()`, because
 Playwright reports all of them as `skipped`. A run that already failed keeps its status.
 
+### PostgreSQL replay
+
+Pass the complete catalog from `generatePostgresCatalog` in no-mistakes to
+`createPostgresReplayContextFromSchema`. Iterate `context.tableNames()` for raw relation
+names matching parser identities. The context reads generated expressions and trigger
+definitions from that catalog. The catalog includes triggers active in ordinary sessions,
+omitting disabled and replica-only triggers. Existing snapshot fixtures remain supported.
+
 ### Generated arbiter input
 
 The `pg-schema-snapshot` export also provides `projectGeneratedArbiterInput(conflict)` for

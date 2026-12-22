@@ -1,6 +1,36 @@
 import { loadPostgresParser } from '../sql-ast/no-mistakes-peer.mts'
 import type { SchemaSnapshot } from './types.mts'
 
+// Keep the optional parser out of published declarations. Checked against PostgresCompleteCatalog.
+type ReplayTable = {
+  columns: Record<
+    string,
+    {
+      generated: 'stored' | 'virtual' | null
+      generatedExpression: string | null
+    }
+  >
+  triggers: Record<string, string | { definition: string }>
+}
+
+type ReplayCatalog = {
+  coverage: 'complete'
+  formatVersion: 2
+  tables: Record<string, ReplayTable>
+}
+
+function replayTables(schema: SchemaSnapshot | ReplayCatalog) {
+  const tables = new Map<string, ReplayTable>()
+  for (const [key, table] of Object.entries(schema.tables)) {
+    // Catalog relation keys use quote_ident. Snapshot keys and parser identities are raw.
+    const name =
+      'coverage' in schema && key.startsWith('"') ? key.slice(1, -1).replaceAll('""', '"') : key
+    if (tables.has(name)) throw new Error(`Duplicate replay table: ${name}`)
+    tables.set(name, table)
+  }
+  return tables
+}
+
 /** Column references for one STORED generated expression, projected from parser facts. */
 export type GeneratedColumnReferences = {
   table: string
@@ -15,11 +45,14 @@ export type PostgresReplayContext = {
   generatedDependenciesForTable(table: string): ReadonlyMap<string, ReadonlySet<string>> | undefined
 }
 
+type ReplayResult = PostgresReplayContext & { tableNames(): readonly string[] }
+
 /** Collects generated-expression facts with the optional SQL peer, once per snapshot. */
 export async function createPostgresReplayContextFromSchema(
-  schema: SchemaSnapshot,
-): Promise<PostgresReplayContext> {
-  const definitions = Object.entries(schema.tables).flatMap(([table, snapshotTable]) =>
+  schema: SchemaSnapshot | ReplayCatalog,
+): Promise<ReplayResult> {
+  const tables = replayTables(schema)
+  const definitions = [...tables].flatMap(([table, snapshotTable]) =>
     Object.entries(snapshotTable.columns).flatMap(([column, definition]) =>
       definition.generated === 'stored' && definition.generatedExpression !== null
         ? [{ table, column, expression: definition.generatedExpression }]
@@ -27,7 +60,7 @@ export async function createPostgresReplayContextFromSchema(
     ),
   )
   if (definitions.length === 0) {
-    return createPostgresReplayContext({ schema, generatedColumnReferences: [] })
+    return replayContext(tables, [])
   }
   const { parsePostgresSql } = await loadPostgresParser('createPostgresReplayContextFromSchema')
   const parsed = await parsePostgresSql(
@@ -59,7 +92,7 @@ export async function createPostgresReplayContextFromSchema(
       ],
     }
   })
-  return createPostgresReplayContext({ schema, generatedColumnReferences })
+  return replayContext(tables, generatedColumnReferences)
 }
 
 /**
@@ -69,25 +102,37 @@ export async function createPostgresReplayContextFromSchema(
  * column references; missing facts throw instead of silently weakening the caller's check.
  */
 export function createPostgresReplayContext(input: {
-  schema: SchemaSnapshot
+  schema: SchemaSnapshot | ReplayCatalog
   generatedColumnReferences: readonly GeneratedColumnReferences[]
-}): PostgresReplayContext {
+}): ReplayResult {
+  return replayContext(replayTables(input.schema), input.generatedColumnReferences)
+}
+
+function replayContext(
+  tables: ReadonlyMap<string, ReplayTable>,
+  references: readonly GeneratedColumnReferences[],
+): ReplayResult {
   const referenceFacts = new Map<string, ReadonlySet<string>>()
-  for (const fact of input.generatedColumnReferences) {
+  for (const fact of references) {
     const key = generatedColumnKey(fact.table, fact.column)
     referenceFacts.set(key, new Set(fact.sourceColumns))
   }
 
   const dependencyCache = new Map<string, ReadonlyMap<string, ReadonlySet<string>>>()
   return {
+    tableNames: () => [...tables.keys()],
     triggerTextsForTable(table) {
-      const snapshotTable = input.schema.tables[table]
-      return snapshotTable ? Object.values(snapshotTable.triggers) : undefined
+      const snapshotTable = tables.get(table)
+      return snapshotTable
+        ? Object.values(snapshotTable.triggers).map((trigger) =>
+            typeof trigger === 'string' ? trigger : trigger.definition,
+          )
+        : undefined
     },
     generatedDependenciesForTable(table) {
       const cached = dependencyCache.get(table)
       if (cached) return cached
-      const snapshotTable = input.schema.tables[table]
+      const snapshotTable = tables.get(table)
       if (!snapshotTable) return undefined
       const dependencies = new Map<string, ReadonlySet<string>>()
       for (const [column, definition] of Object.entries(snapshotTable.columns)) {

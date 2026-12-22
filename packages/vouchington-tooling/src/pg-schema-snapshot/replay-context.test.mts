@@ -1,3 +1,4 @@
+import type { PostgresCompleteCatalog } from 'no-mistakes'
 import { describe, expect, it } from 'vitest'
 import {
   createPostgresReplayContext,
@@ -49,6 +50,50 @@ function schema(columns: SchemaTableSnapshot['columns']): SchemaSnapshot {
 }
 
 describe('createPostgresReplayContext', () => {
+  it('uses parser identities for catalog relations and raw names for columns', async () => {
+    const catalog: PostgresCompleteCatalog = {
+      formatVersion: 2,
+      coverage: 'complete',
+      schema: 'public',
+      functions: {},
+      enums: {},
+      views: {},
+      tables: {
+        '"Order""Items"': {
+          relationKind: 'table',
+          comment: null,
+          physicalPartition: null,
+          primaryKey: null,
+          uniqueConstraints: {},
+          indexes: {},
+          foreignKeys: {},
+          checkConstraints: {},
+          triggers: { before_update: { definition: 'CREATE TRIGGER before_update' } },
+          columns: {
+            Total: { ...column('stored', '"Price" * quantity'), dataType: 'integer' },
+          },
+        },
+      },
+    }
+    const context = await createPostgresReplayContextFromSchema(catalog)
+    expect(context.tableNames()).toEqual(['Order"Items'])
+    expect(context.triggerTextsForTable('Order"Items')).toEqual(['CREATE TRIGGER before_update'])
+    expect(context.generatedDependenciesForTable('Order"Items')).toEqual(
+      new Map([['Total', new Set(['Price', 'quantity'])]]),
+    )
+    expect(context.triggerTextsForTable('constructor')).toBeUndefined()
+  })
+
+  it('rejects duplicate normalized catalog identities', async () => {
+    await expect(
+      createPostgresReplayContextFromSchema({
+        formatVersion: 2,
+        coverage: 'complete',
+        tables: { topics: table({}), '"topics"': table({}) },
+      }),
+    ).rejects.toThrow('Duplicate replay table: topics')
+  })
+
   it('collects nested generated dependencies from the released parser facts', async () => {
     const context = await createPostgresReplayContextFromSchema(
       schema({
