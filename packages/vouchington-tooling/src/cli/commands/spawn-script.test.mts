@@ -14,8 +14,8 @@ describe('script dispatch', () => {
   })
 
   it('resolves packaged scripts from the package root', () => {
-    expect(packageScriptPath('scripts/gha/check-needs-results.sh')).toBe(
-      join(process.cwd(), 'packages/vouchington-tooling/scripts/gha/check-needs-results.sh'),
+    expect(packageScriptPath('scripts/gha/run-with-timeout.sh')).toBe(
+      join(process.cwd(), 'packages/vouchington-tooling/scripts/gha/run-with-timeout.sh'),
     )
   })
 
@@ -33,14 +33,7 @@ describe('script dispatch', () => {
     ).toThrow('spawn failed')
   })
 
-  it('runs gha-needs-results through the CLI', () => {
-    const previous = process.env.RESULTS
-    process.env.RESULTS = '{"job":{"result":"success"}}'
-    try {
-      expect(runCli(['node', 'vouchington', 'gha-needs-results'])).toBe(0)
-    } finally {
-      if (previous === undefined) delete process.env.RESULTS
-      else process.env.RESULTS = previous
-    }
+  it('runs run-with-timeout through the CLI', () => {
+    expect(runCli(['node', 'vouchington', 'run-with-timeout', '10', '1', 'true'])).toBe(0)
   })
 })

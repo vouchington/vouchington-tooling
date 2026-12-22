@@ -2,15 +2,12 @@ import {
   parseGhaArtifactsCleanup,
   type ParsedGhaArtifactsCleanup,
 } from './parse-gha-artifacts-cleanup.mts'
-import { parseAgentIssueLabels, type ParsedAgentIssueLabels } from './parse-agent-issue-labels.mts'
 import { parseStoryCoverage, type ParsedStoryCoverage } from './parse-story-coverage.mts'
-import { parseGhaRuntimeAudit, type ParsedGhaRuntimeAudit } from './parse-gha-runtime-audit.mts'
 import { parseForwardedCommand } from './parse-forwarded-commands.mts'
 import { parseFreshBase } from './parse-fresh-base.mts'
 import { commandNames } from './usage.mts'
 import {
   parseAstGrepExamples,
-  parseAstGrepPack,
   parseGhaWorkspacePolicy,
   parseGitleaksDirectoryScan,
   parseLinkSkill,
@@ -25,13 +22,11 @@ export type ParsedCli =
   | { kind: 'with-host-lock'; args: string[] }
   | { kind: 'host-storage'; args: string[] }
   | { kind: 'script'; command: ScriptCommand; args: string[] }
-  | { kind: 'nuget-central-version'; args: string[] }
   | { kind: 'verify-workflow-secrets'; args: string[] }
   | { kind: 'dead-code'; args: string[] }
   | { kind: 'link-skill'; name: string; sourceRoot: string; targetRoot: string }
   | { kind: 'worktree'; args: string[] }
   | { kind: 'cloc'; args: string[] }
-  | { kind: 'coverage-scope-check'; args: string[] }
   | { kind: 'trivy-policy'; args: string[] }
   | { kind: 'docker-image-mirror'; args: string[] }
   | { kind: 'workspace-registry-check'; args: string[] }
@@ -40,43 +35,30 @@ export type ParsedCli =
   | { kind: 'fresh-base'; remote?: string; branch?: string; skipFetch: boolean }
   | { kind: 'gitleaks-directory-scan'; config: string; directory?: string }
   | { kind: 'ast-grep-examples'; rules: string; config: string }
-  | { kind: 'ast-grep-pack' }
   | {
       kind: 'gha-workspace-policy'
       root?: string
       workflowDirectories?: string[]
       actionDirectories?: string[]
     }
-  | ParsedGhaRuntimeAudit
   | ParsedGhaArtifactsCleanup
-  | ParsedAgentIssueLabels
   | ParsedStoryCoverage
 
 export type ScriptCommand =
   | 'gha-output'
-  | 'gha-needs-results'
-  | 'download-with-diagnostics'
-  | 'allocate-browser-safe-ports'
   | 'prepare-trivy-db'
   | 'make-shard-matrix'
-  | 'install-github-release'
   | 'run-with-timeout'
   | 'lint-links'
   | 'wait-for-apt-locks'
-  | 'ghcr-package-retention'
 
 const SCRIPT_COMMANDS = new Set<ScriptCommand>([
   'gha-output',
-  'gha-needs-results',
-  'download-with-diagnostics',
-  'allocate-browser-safe-ports',
   'prepare-trivy-db',
   'make-shard-matrix',
-  'install-github-release',
   'run-with-timeout',
   'lint-links',
   'wait-for-apt-locks',
-  'ghcr-package-retention',
 ])
 
 export function parseCli(argv: readonly string[]): ParsedCli {
@@ -89,16 +71,13 @@ export function parseCli(argv: readonly string[]): ParsedCli {
   if (help) return help
   const forwarded = parseForwardedCommand(command, rest)
   if (forwarded) return forwarded
-  if (command === 'gha-runtime-audit') return parseGhaRuntimeAudit(rest)
   if (command === 'link-skill') return parseLinkSkill(rest)
   if (command === 'require-up-to-date') return parseRequireUpToDate(rest)
   if (command === 'fresh-base') return parseFreshBase(rest)
   if (command === 'gitleaks-directory-scan') return parseGitleaksDirectoryScan(rest)
   if (command === 'ast-grep-examples') return parseAstGrepExamples(rest)
-  if (command === 'ast-grep-pack') return parseAstGrepPack(rest)
   if (command === 'gha-workspace-policy') return parseGhaWorkspacePolicy(rest)
   if (command === 'gha-artifacts-cleanup') return parseGhaArtifactsCleanup(rest)
-  if (command === 'agent-issue-labels') return parseAgentIssueLabels(rest)
   if (command === 'story-coverage') return parseStoryCoverage(rest)
   if (command !== undefined && SCRIPT_COMMANDS.has(command as ScriptCommand)) {
     return { kind: 'script', command: command as ScriptCommand, args: rest }

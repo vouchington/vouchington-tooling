@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runCli } from './index.mts'
 import { parseGhaArtifactsCleanup } from './parse-gha-artifacts-cleanup.mts'
-import { parseGhaRuntimeAudit } from './parse-gha-runtime-audit.mts'
 import { parseCli, parseCommandHelp } from './parse.mts'
 import { commandNames, commandUsage } from './usage.mts'
 
@@ -30,12 +29,10 @@ describe('subcommand help', () => {
       expect(stdout.mock.calls.at(-1)?.[0]).toBe(commandUsage(command))
       expect(stderr).not.toHaveBeenCalled()
     }
-    expect(commandUsage('gha-runtime-audit')).toContain('--pr-workflow')
     expect(commandUsage('gha-artifacts-cleanup')).toContain('sweep')
     expect(commandUsage('with-host-lock')).toContain('--name')
     expect(commandUsage('with-host-lock')).not.toContain('agent-harness-config')
     expect(commandUsage('cloc')).toContain('--scc-bin')
-    expect(commandUsage('coverage-scope-check')).toContain('--scope-file')
     expect(commandUsage('trivy-policy')).toContain('--findings-exit-code-env')
     expect(commandUsage('docker-image-mirror')).toContain('--mirror')
     expect(commandUsage('workspace-registry-check')).toContain('--runtime-prefix')
@@ -58,7 +55,6 @@ describe('subcommand help', () => {
 
   it('keeps parser-level help reachable when the dispatcher does not intercept it', () => {
     for (const flag of ['--help', '-h']) {
-      expect(parseGhaRuntimeAudit([flag])).toEqual({ kind: 'help' })
       expect(parseGhaArtifactsCleanup([flag])).toEqual({ kind: 'help' })
       expect(parseGhaArtifactsCleanup(['run', flag])).toEqual({ kind: 'help' })
     }

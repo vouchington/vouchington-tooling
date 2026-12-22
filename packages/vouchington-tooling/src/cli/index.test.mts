@@ -120,7 +120,7 @@ describe('runCli', () => {
       expect(process.exitCode).toBe(0)
       await runMain(['node', 'vouchington', 'nope'])
       expect(process.exitCode).toBe(2)
-      await runMain(['node', 'vouchington', 'nuget-central-version', 'a'])
+      await runMain([], () => Promise.resolve(1))
       expect(process.exitCode).toBe(1)
       process.exitCode = 0
       await runMain([], () => Promise.reject(new Error('boom')))
@@ -140,10 +140,6 @@ describe('runCli', () => {
     expect(isMainModule(pathToFileURL(resolve(relative)).href, relative)).toBe(true)
     const missing = 'does-not-exist.mjs'
     expect(isMainModule(pathToFileURL(resolve(missing)).href, missing)).toBe(true)
-  })
-
-  it('routes nuget commands', async () => {
-    expect(runCli(['node', 'vouchington', 'nuget-central-version', 'a'])).toBe(1)
   })
 
   it('routes verify-workflow-secrets', async () => {
