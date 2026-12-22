@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPostgresReplayContextFromSchema } from './replay-context.mts'
-import type { SchemaSnapshot } from './types.mts'
+import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 
 vi.mock<typeof import('node:fs/promises')>(import('node:fs/promises'), async (importOriginal) => {
   const original = await importOriginal()

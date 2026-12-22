@@ -1,8 +1,4 @@
-import type {
-  SchemaColumnSnapshot,
-  SchemaSnapshot,
-  SchemaTableSnapshot,
-} from '../pg-schema-snapshot/types.mts'
+import type { StorageColumn, StorageSchema, StorageTable } from './schema-input.mts'
 import type {
   ObservedRelationalColumns,
   ResolvedRelationalStorageCatalog,
@@ -39,13 +35,13 @@ function checkDisjoint(
 }
 
 function lookupColumn(
-  schema: SchemaSnapshot,
+  schema: StorageSchema,
   key: string,
 ): {
   tableName: string
   columnName: string
-  table: SchemaTableSnapshot
-  column: SchemaColumnSnapshot
+  table: StorageTable
+  column: StorageColumn
 } | null {
   const parts = key.split('.')
   if (parts.length !== 2) return null
@@ -89,7 +85,7 @@ function appendReviewedIdFreshness(
 }
 
 export function appendCatalogFreshness(
-  schema: SchemaSnapshot,
+  schema: StorageSchema,
   catalog: ResolvedRelationalStorageCatalog,
   snapshotPath: string,
   observed: ObservedRelationalColumns,

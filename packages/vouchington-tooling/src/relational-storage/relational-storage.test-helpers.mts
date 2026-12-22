@@ -3,7 +3,7 @@ import type {
   SchemaForeignKeySnapshot,
   SchemaSnapshot,
   SchemaTableSnapshot,
-} from '../pg-schema-snapshot/types.mts'
+} from '@vouchington/postgres/pg-schema-snapshot'
 
 export const SNAPSHOT_PATH = 'db/schema-snapshot/schema.json'
 

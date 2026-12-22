@@ -1040,7 +1040,7 @@ HTTP integration suites (no product fixtures or templates):
 `vouchington-tooling/relational-storage` is a dev-only static check that exports
 `checkRelationalStorage(schema, options)` (and the option/catalog types `RelationalStorageOptions`,
 `RelationalStorageCatalog`, `GeneratedFkAlias`, `GeneratedSelfRootAlias`, `ReviewedKeyCatalog`).
-It inspects a `SchemaSnapshot` (from `vouchington-tooling/pg-schema-snapshot`) and reports
+It inspects tables and enums from a PostgreSQL schema snapshot and reports
 GitHub-formatted `::error file=<snapshotPath>::` diagnostics for:
 
 - Unresolved PostgreSQL domain types (anything outside built-in types, `schema.enums`, and

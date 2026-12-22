@@ -9,21 +9,3 @@ export {
   createPostgresReplayContextFromSchema,
 } from './replay-context.mts'
 export type { GeneratedColumnReferences, PostgresReplayContext } from './replay-context.mts'
-export type {
-  CatalogQuery,
-  PartitionPolicy,
-  SchemaColumnSnapshot,
-  SchemaEnumSnapshot,
-  SchemaExtensionSnapshot,
-  SchemaForeignKeySnapshot,
-  SchemaFunctionSnapshot,
-  SchemaGrowthMaps,
-  SchemaIndexKeySnapshot,
-  SchemaIndexSnapshot,
-  SchemaKeyConstraintSnapshot,
-  SchemaPhysicalPartitionSnapshot,
-  SchemaPolicySnapshot,
-  SchemaSnapshot,
-  SchemaTableSnapshot,
-  SchemaViewSnapshot,
-} from './types.mts'

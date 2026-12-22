@@ -3,7 +3,7 @@ import {
   createPostgresReplayContext,
   createPostgresReplayContextFromSchema,
 } from './replay-context.mts'
-import type { SchemaSnapshot, SchemaTableSnapshot } from './types.mts'
+import type { SchemaSnapshot, SchemaTableSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 
 function table(columns: SchemaTableSnapshot['columns']): SchemaTableSnapshot {
   return {

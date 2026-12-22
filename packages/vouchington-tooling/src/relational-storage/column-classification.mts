@@ -1,4 +1,4 @@
-import type { SchemaColumnSnapshot, SchemaTableSnapshot } from '../pg-schema-snapshot/types.mts'
+import type { StorageColumn, StorageTable } from './schema-input.mts'
 import type {
   ObservedRelationalColumns,
   ResolvedRelationalStorageCatalog,
@@ -36,8 +36,8 @@ function checkCategory(
 export function classifyRelationalColumn(
   tableName: string,
   columnName: string,
-  column: SchemaColumnSnapshot,
-  table: SchemaTableSnapshot,
+  column: StorageColumn,
+  table: StorageTable,
   catalog: ResolvedRelationalStorageCatalog,
   snapshotPath: string,
   observed: ObservedRelationalColumns,

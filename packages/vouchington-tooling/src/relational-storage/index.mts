@@ -1,4 +1,4 @@
-import type { SchemaSnapshot } from '../pg-schema-snapshot/types.mts'
+import type { StorageSchema } from './schema-input.mts'
 import { classifyRelationalColumn } from './column-classification.mts'
 import { appendCatalogFreshness } from './freshness.mts'
 import type {
@@ -61,7 +61,7 @@ function resolveCatalog(
  * caller-supplied exception and alias catalogs.
  */
 export function checkRelationalStorage(
-  schema: SchemaSnapshot,
+  schema: StorageSchema,
   options: RelationalStorageOptions,
 ): string[] {
   const catalog = resolveCatalog(options.catalog)

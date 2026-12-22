@@ -1,4 +1,4 @@
-import type { SchemaColumnSnapshot, SchemaTableSnapshot } from '../pg-schema-snapshot/types.mts'
+import type { StorageColumn, StorageTable } from './schema-input.mts'
 
 const KNOWN_NON_DOMAIN_TYPES = new Set([
   'bigint',
@@ -75,7 +75,7 @@ export function relationalStorageDiagnostic(
   return `::error file=${snapshotPath}::${column}: ${message}`
 }
 
-export function coveredByForeignKey(table: SchemaTableSnapshot, name: string): boolean {
+export function coveredByForeignKey(table: StorageTable, name: string): boolean {
   return Object.values(table.foreignKeys).some((fk) => fk.columns.includes(name))
 }
 
@@ -97,7 +97,7 @@ export function isKnownColumnType(
   return KNOWN_NON_DOMAIN_TYPES.has(base) || extraKnownTypes.has(base) || Object.hasOwn(enums, base)
 }
 
-export function isIndependentlyGenerated(column: SchemaColumnSnapshot): boolean {
+export function isIndependentlyGenerated(column: StorageColumn): boolean {
   const expression = column.defaultExpression?.toLowerCase() ?? ''
   return (
     column.identity != null ||
@@ -106,7 +106,7 @@ export function isIndependentlyGenerated(column: SchemaColumnSnapshot): boolean 
   )
 }
 
-export function isSolePrimaryKey(table: SchemaTableSnapshot, columnName: string): boolean {
+export function isSolePrimaryKey(table: StorageTable, columnName: string): boolean {
   return table.primaryKey?.columns.length === 1 && table.primaryKey.columns[0] === columnName
 }
 

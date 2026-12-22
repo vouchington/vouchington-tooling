@@ -1,4 +1,4 @@
-import type { SchemaTableSnapshot } from '../pg-schema-snapshot/types.mts'
+import type { StorageTable } from './schema-input.mts'
 import type {
   GeneratedFkAlias,
   GeneratedSelfRootAlias,
@@ -29,7 +29,7 @@ function normalizeCheckBody(definition: string): string {
   return body
 }
 
-function hasExactCheck(table: SchemaTableSnapshot, expected: string): boolean {
+function hasExactCheck(table: StorageTable, expected: string): boolean {
   const normalizedExpected = normalizeCheckBody(expected)
   return Object.values(table.checkConstraints).some(
     (definition) => normalizeCheckBody(definition) === normalizedExpected,
@@ -37,7 +37,7 @@ function hasExactCheck(table: SchemaTableSnapshot, expected: string): boolean {
 }
 
 export function isGeneratedFkAlias(
-  table: SchemaTableSnapshot,
+  table: StorageTable,
   expression: string | null,
   expected: GeneratedFkAlias,
 ): boolean {
@@ -50,7 +50,7 @@ export function isGeneratedFkAlias(
 
 export function isGeneratedSelfRootAlias(
   tableName: string,
-  table: SchemaTableSnapshot,
+  table: StorageTable,
   columnName: string,
   expression: string | null,
   expected: GeneratedSelfRootAlias,
@@ -75,7 +75,7 @@ export function isGeneratedSelfRootAlias(
 
 export function isGeneratedAlias(
   tableName: string,
-  table: SchemaTableSnapshot,
+  table: StorageTable,
   columnName: string,
   expression: string | null,
   catalog: Pick<

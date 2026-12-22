@@ -1,5 +1,17 @@
 import { loadPostgresParser } from '../sql-ast/no-mistakes-peer.mts'
-import type { SchemaSnapshot } from './types.mts'
+
+type ReplaySchema = {
+  tables: Record<
+    string,
+    {
+      columns: Record<
+        string,
+        { generated: 'stored' | 'virtual' | null; generatedExpression: string | null }
+      >
+      triggers: Record<string, string>
+    }
+  >
+}
 
 /** Column references for one STORED generated expression, projected from parser facts. */
 export type GeneratedColumnReferences = {
@@ -17,7 +29,7 @@ export type PostgresReplayContext = {
 
 /** Collects generated-expression facts with the optional SQL peer, once per snapshot. */
 export async function createPostgresReplayContextFromSchema(
-  schema: SchemaSnapshot,
+  schema: ReplaySchema,
 ): Promise<PostgresReplayContext> {
   const definitions = Object.entries(schema.tables).flatMap(([table, snapshotTable]) =>
     Object.entries(snapshotTable.columns).flatMap(([column, definition]) =>
@@ -69,7 +81,7 @@ export async function createPostgresReplayContextFromSchema(
  * column references; missing facts throw instead of silently weakening the caller's check.
  */
 export function createPostgresReplayContext(input: {
-  schema: SchemaSnapshot
+  schema: ReplaySchema
   generatedColumnReferences: readonly GeneratedColumnReferences[]
 }): PostgresReplayContext {
   const referenceFacts = new Map<string, ReadonlySet<string>>()
