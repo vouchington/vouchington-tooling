@@ -1,12 +1,10 @@
 const FORWARDED = [
   'with-host-lock',
   'host-storage',
-  'nuget-central-version',
   'verify-workflow-secrets',
   'dead-code',
   'worktree',
   'cloc',
-  'coverage-scope-check',
   'trivy-policy',
   'docker-image-mirror',
   'workspace-registry-check',

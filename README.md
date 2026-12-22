@@ -157,23 +157,13 @@ the same `success`/`skipped` acceptance rule.
 vouchington --help
 vouchington --version
 vouchington with-host-lock --name expensive-build --timeout-seconds 60 -- make build
-vouchington gha-runtime-audit --pr-workflow CI --push-workflow '/^Main CI \\(.+\\)$/'
-vouchington ast-grep-pack
 vouchington gha-output name
-vouchington gha-needs-results
-vouchington download-with-diagnostics <url> <destination>
-vouchington allocate-browser-safe-ports 2 --forbidden-ports ./ports.json
 vouchington prepare-trivy-db
 vouchington gha-artifacts-cleanup run --run-id 123 --keep-pattern 'plan-*'
-vouchington agent-issue-labels labels-from-paths --labeler .github/labeler.yml src/a.ts
-vouchington agent-issue-labels ensure-labels --policy-file labels.json --repo owner/name bug
 vouchington make-shard-matrix 4
-vouchington install-github-release --repo lycheeverse/lychee --version 0.24.2 --asset 'lychee-{platform}.tar.gz' --bin lychee
 vouchington run-with-timeout 120 10 docker push example
 vouchington lint-links --offline
 vouchington wait-for-apt-locks
-vouchington ghcr-package-retention example%2Fapi
-vouchington nuget-central-version trusted.props candidate.props metadata.json out.props
 ```
 
 Machine-wide agent settings now belong to [vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).

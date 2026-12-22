@@ -27,32 +27,22 @@ npm install vitest
 ```bash
 vouchington --help
 vouchington with-host-lock --name expensive-build --timeout-seconds 60 -- make build
-vouchington gha-runtime-audit --pr-workflow CI --push-workflow '/^Main CI \\(.+\\)$/'
 vouchington require-up-to-date --remote origin --branch main
 vouchington gitleaks-directory-scan --config .gitleaks.toml
 vouchington ast-grep-examples --rules ast-grep-tests --config sgconfig.yml
-vouchington ast-grep-pack
 vouchington gha-workspace-policy
 vouchington gha-output name
-vouchington gha-needs-results
-vouchington download-with-diagnostics <url> <destination>
-vouchington allocate-browser-safe-ports 2 --forbidden-ports ./ports.json
 vouchington prepare-trivy-db
 vouchington gha-artifacts-cleanup run --run-id 123 --keep-pattern 'plan-*' --delete-pattern 'coverage-*'
-vouchington agent-issue-labels labels-from-paths --labeler .github/labeler.yml src/a.ts
-vouchington agent-issue-labels ensure-labels --policy-file labels.json --repo owner/name bug
 vouchington make-shard-matrix 4
-vouchington install-github-release --repo lycheeverse/lychee --version 0.24.2 --asset 'lychee-{platform}.tar.gz' --bin lychee
 vouchington run-with-timeout 120 10 docker push example
 vouchington lint-links --offline
 vouchington wait-for-apt-locks
-vouchington ghcr-package-retention example%2Fapi
-vouchington nuget-central-version trusted.props candidate.props metadata.json out.props
 vouchington verify-workflow-secrets --repo owner/name --inventory .github/workflows/workflow-secrets-inventory.mts
 vouchington dead-code --baseline dead-code-baseline.json --config .jscpd.json --update
 ```
 
-### Running `allocate-browser-safe-ports` without an install
+### Running `allocate-browser-safe-ports.py` without an install
 
 The allocator is a standalone Python script that needs only the Python 3 standard library: no
 Node, no `pnpm install`. Run it from the extracted published tarball:
@@ -77,7 +67,7 @@ unavailable (no IPv6 stack, for example IPv6-less CI) the allocator prints a `::
 checks IPv4 only; when the ephemeral range cannot be read it prints a warning and skips the range
 filter.
 
-### Configuring `ghcr-package-retention`
+### Configuring `scripts/gha/ghcr-package-retention.sh`
 
 Packages come from the arguments, or from `GHCR_PACKAGES` (space separated) when none are given.
 `GHCR_OWNER_TYPE` (`user` default, or `org` with `GHCR_OWNER`) picks the API root.
@@ -125,7 +115,7 @@ rules across every YAML field, returns stable JSON-pointer differences, and reje
 ambiguous rule paths. The supplied rule path and every ancestor must be physical directories; YAML
 aliases and non-JSON tagged values are rejected before comparison. Callers own any explicit
 normalization for language-specific differences.
-`ast-grep-pack` prints JSON `{ rules, config }` for the shipped unconditional rule pack. Point a
+`astGrepPackPaths()` from `vouchington-tooling/ast-grep-pack` returns `{ rules, config }` for the shipped unconditional rule pack. Point a
 consumer `sgconfig.yml` `ruleDirs` at `rules` and keep product-specific YAML locally.
 `gha-workspace-policy` checks tracked workflow and composite-action files in the current repository;
 pass `--root`, `--workflow-directory`, or `--action-directory` for consumer-owned layouts.
@@ -227,25 +217,6 @@ function returning it). Every field is optional:
 The pieces are exported from `vouchington-tooling/cloc` (`loadClocConfig`, `normalizeClocConfig`,
 `countFiles`, `buildRows`, `formatRows`, `createClassifier`, `createPathPolicy`,
 `compilePatterns`).
-
-## Checking the coverage collector scope
-
-`vouchington coverage-scope-check [--rules <path>] [--scope-file <json>] [--include <glob>]...
-[--exclude <glob>]...` fails when a `git ls-files -z` entry that a
-[`coverage-check`](https://www.npmjs.com/package/coverage-check) rules file (default
-`.coverage-rules.yml`) gives a `patch_coverage_min` above 0, and whose `scope` does not ignore, is
-outside the collector's scope. Such a file would be required to have coverage that the collector can
-never produce. Every mismatch is printed to stderr and the exit code is 1; 2 is a usage error.
-
-The collector's scope is consumer input, mirroring the Vitest `coverage.include` and
-`coverage.exclude` arrays: repeat `--include`/`--exclude`, or point `--scope-file` at a JSON file
-`{ "include": [...], "exclude": [...] }` written from the Vitest config so the two cannot drift. Both
-sources are combined, and at least one include glob is required.
-
-```bash
-vouchington coverage-scope-check --scope-file coverage-scope.json
-vouchington coverage-scope-check --include '**/*.{mts,ts,tsx}' --exclude '**/fixtures/**'
-```
 
 ## Checking package registries against tracked manifests
 

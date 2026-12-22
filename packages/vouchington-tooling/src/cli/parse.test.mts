@@ -69,63 +69,11 @@ describe('parseCli', () => {
     })
   })
 
-  it('parses gha-runtime-audit workflow filters', () => {
-    expect(
-      parseCli([
-        'node',
-        'vouchington',
-        'gha-runtime-audit',
-        '--repository',
-        'owner/repo',
-        '--branch',
-        'main',
-        '--pr-workflow',
-        'CI',
-        '--push-workflow',
-        '/^Main CI \\(.+\\)$/',
-      ]),
-    ).toEqual({
-      kind: 'gha-runtime-audit',
-      repository: 'owner/repo',
-      branch: 'main',
-      workflows: [
-        { name: 'CI', event: 'pull_request' },
-        { name: /^Main CI \(.+\)$/, event: 'push' },
-      ],
-    })
-  })
-
   it('forwards script arguments', () => {
     expect(parseCli(['node', 'vouchington', 'gha-output', 'name'])).toEqual({
       kind: 'script',
       command: 'gha-output',
       args: ['name'],
-    })
-    expect(parseCli(['node', 'vouchington', 'gha-needs-results', 'jobs'])).toEqual({
-      kind: 'script',
-      command: 'gha-needs-results',
-      args: ['jobs'],
-    })
-    expect(
-      parseCli(['node', 'vouchington', 'download-with-diagnostics', 'https://x', 'out']),
-    ).toEqual({
-      kind: 'script',
-      command: 'download-with-diagnostics',
-      args: ['https://x', 'out'],
-    })
-    expect(
-      parseCli([
-        'node',
-        'vouchington',
-        'allocate-browser-safe-ports',
-        '2',
-        '--forbidden-ports',
-        'p.json',
-      ]),
-    ).toEqual({
-      kind: 'script',
-      command: 'allocate-browser-safe-ports',
-      args: ['2', '--forbidden-ports', 'p.json'],
     })
     expect(parseCli(['node', 'vouchington', 'prepare-trivy-db'])).toEqual({
       kind: 'script',
@@ -137,13 +85,6 @@ describe('parseCli', () => {
       command: 'make-shard-matrix',
       args: ['4'],
     })
-    expect(
-      parseCli(['node', 'vouchington', 'install-github-release', '--repo', 'owner/name']),
-    ).toEqual({
-      kind: 'script',
-      command: 'install-github-release',
-      args: ['--repo', 'owner/name'],
-    })
     expect(parseCli(['node', 'vouchington', 'run-with-timeout', '30', '5', 'true'])).toEqual({
       kind: 'script',
       command: 'run-with-timeout',
@@ -153,10 +94,6 @@ describe('parseCli', () => {
       kind: 'script',
       command: 'lint-links',
       args: ['--offline'],
-    })
-    expect(parseCli(['node', 'vouchington', 'nuget-central-version', 'a', 'b', 'c', 'd'])).toEqual({
-      kind: 'nuget-central-version',
-      args: ['a', 'b', 'c', 'd'],
     })
   })
 
@@ -295,21 +232,6 @@ describe('parseCli', () => {
     ).toEqual({
       kind: 'error',
       message: '--patterns-file requires a value',
-    })
-  })
-
-  it('rejects invalid gha-runtime-audit options', () => {
-    expect(parseCli(['node', 'vouchington', 'gha-runtime-audit'])).toEqual({
-      kind: 'error',
-      message: 'gha-runtime-audit requires --pr-workflow or --push-workflow',
-    })
-    expect(parseCli(['node', 'vouchington', 'gha-runtime-audit', '--pr-workflow'])).toEqual({
-      kind: 'error',
-      message: '--pr-workflow requires a value',
-    })
-    expect(parseCli(['node', 'vouchington', 'gha-runtime-audit', '--wat'])).toEqual({
-      kind: 'error',
-      message: 'unknown gha-runtime-audit option: --wat',
     })
   })
 })

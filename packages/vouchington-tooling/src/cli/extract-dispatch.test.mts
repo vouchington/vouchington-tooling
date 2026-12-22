@@ -3,9 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('./commands/cloc.mts', () => ({
   runClocCommand: vi.fn(async () => 0),
 }))
-vi.mock('./commands/coverage-scope-check.mts', () => ({
-  runCoverageScopeCheckCommand: vi.fn(() => 0),
-}))
 vi.mock('./commands/trivy-policy.mts', () => ({
   runTrivyPolicyCommand: vi.fn(async () => 0),
 }))
@@ -25,7 +22,6 @@ vi.mock('./commands/worktree.mts', () => ({
 import { runCli } from './index.mts'
 import { runWorktreeCommand } from './commands/worktree.mts'
 import { runClocCommand } from './commands/cloc.mts'
-import { runCoverageScopeCheckCommand } from './commands/coverage-scope-check.mts'
 import { runTrivyPolicyCommand } from './commands/trivy-policy.mts'
 import { runWorkspaceRegistryCheckCommand } from './commands/workspace-registry-check.mts'
 import { runDockerImageMirrorCommand } from './commands/docker-image-mirror.mts'
@@ -35,13 +31,6 @@ describe('runCli extract command dispatch', () => {
   it('forwards the cloc subcommand and its arguments', async () => {
     await expect(runCli(['node', 'vouchington', 'cloc', '--config', 'c.json'])).resolves.toBe(0)
     expect(runClocCommand).toHaveBeenCalledWith(['--config', 'c.json'])
-  })
-
-  it('forwards the coverage-scope-check subcommand and its arguments', async () => {
-    await expect(
-      runCli(['node', 'vouchington', 'coverage-scope-check', '--include', '**/*.ts']),
-    ).resolves.toBe(0)
-    expect(runCoverageScopeCheckCommand).toHaveBeenCalledWith(['--include', '**/*.ts'])
   })
 
   it('forwards the trivy-policy and docker-image-mirror subcommands', async () => {

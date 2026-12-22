@@ -2,10 +2,9 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { parse as yamlLoad } from 'yaml'
 import { runAstGrepExamples } from '../ast-grep-examples/index.mts'
-import { runAstGrepPackCommand } from '../cli/commands/ast-grep-pack.mts'
 import { astGrepPackPaths, astGrepPackPathsFrom } from './index.mts'
 
 const astGrepExecutable = fileURLToPath(
@@ -48,16 +47,6 @@ describe('ast-grep pack', () => {
     expect(runAstGrepExamples({ ...pack, executable: astGrepExecutable })).toBe(0)
   }, 30_000)
 
-  it('prints pack paths as JSON from the CLI', () => {
-    const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-    try {
-      expect(runAstGrepPackCommand()).toBe(0)
-      expect(JSON.parse(String(stdout.mock.calls.at(-1)?.[0]))).toEqual(astGrepPackPaths())
-    } finally {
-      stdout.mockRestore()
-    }
-  })
-
   it('fails closed when the pack is missing', () => {
     const root = mkdtempSync(join(tmpdir(), 'ast-grep-pack-missing-'))
     const rules = join(root, 'rules')
@@ -69,22 +58,5 @@ describe('ast-grep pack', () => {
     expect(() => astGrepPackPathsFrom(rules, '/missing/sgconfig.yml')).toThrow(
       'ast-grep pack is missing from the installed package',
     )
-    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
-    try {
-      expect(
-        runAstGrepPackCommand(() => {
-          throw new Error('ast-grep pack is missing from the installed package')
-        }),
-      ).toBe(1)
-      expect(stderr).toHaveBeenCalledWith('ast-grep pack is missing from the installed package\n')
-      expect(
-        runAstGrepPackCommand(() => {
-          throw 'pack unavailable'
-        }),
-      ).toBe(1)
-      expect(stderr).toHaveBeenCalledWith('pack unavailable\n')
-    } finally {
-      stderr.mockRestore()
-    }
   })
 })

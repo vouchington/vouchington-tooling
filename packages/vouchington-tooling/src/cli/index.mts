@@ -2,12 +2,9 @@
 import { realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { runAgentIssueLabels } from './commands/agent-issue-labels.mts'
 import { runGhaArtifactsCleanup } from './commands/gha-artifacts-cleanup.mts'
-import { runGhaRuntimeAudit } from './commands/gha-runtime-audit.mts'
 import { runGitleaksDirectoryScanCommand } from './commands/gitleaks-directory-scan.mts'
 import { runScript } from './commands/spawn-script.mts'
-import { runNugetCentralVersionCommand } from './commands/nuget-central-version.mts'
 import { runDeadCodeCli } from '../dead-code/cli.mts'
 import { runVerifyWorkflowSecretsCli } from '../workflow-secrets-drift/cli.mts'
 import { runLinkSkill } from './commands/link-skill.mts'
@@ -17,7 +14,6 @@ import { runWithHostLock } from './commands/with-host-lock.mts'
 import { runFreshBase } from './commands/fresh-base.mts'
 import { runRequireUpToDate } from './commands/require-up-to-date.mts'
 import { runAstGrepExamplesCommand } from './commands/ast-grep-examples.mts'
-import { runAstGrepPackCommand } from './commands/ast-grep-pack.mts'
 import { runGhaWorkspacePolicy } from './commands/gha-workspace-policy.mts'
 import { readInstalledVersion } from './installed-version.mts'
 import { parseCli } from './parse.mts'
@@ -48,22 +44,16 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       return runWithHostLock(parsed.args)
     case 'host-storage':
       return runHostStoragePreflightCli(parsed.args)
-    case 'gha-runtime-audit':
-      return runGhaRuntimeAudit(parsed)
     case 'script': {
       const spec = SCRIPT_PATHS[parsed.command]
       return runScript(spec.command, packageScriptPath(spec.path), parsed.args)
     }
-    case 'nuget-central-version':
-      return runNugetCentralVersionCommand(parsed.args)
     case 'verify-workflow-secrets':
       return runVerifyWorkflowSecretsCli(parsed.args)
     case 'dead-code':
       return runDeadCodeCli(parsed.args)
     case 'gha-artifacts-cleanup':
       return runGhaArtifactsCleanup(parsed)
-    case 'agent-issue-labels':
-      return runAgentIssueLabels(parsed)
     case 'story-coverage':
       return runStoryCoverageLazy(parsed)
     case 'link-skill':
@@ -84,8 +74,6 @@ export function runCli(argv: readonly string[] = process.argv): number | Promise
       return runGitleaksDirectoryScanCommand(parsed)
     case 'ast-grep-examples':
       return runAstGrepExamplesCommand(parsed)
-    case 'ast-grep-pack':
-      return runAstGrepPackCommand()
     case 'gha-workspace-policy':
       return runGhaWorkspacePolicy(parsed)
   }

@@ -5,27 +5,18 @@ export const USAGE = `Usage: vouchington <command> [options]
 Commands:
   with-host-lock       Run a command under a host-wide lock
   host-storage         Check free space on caller-supplied paths
-  gha-runtime-audit             Audit successful GitHub Actions job runtimes
   require-up-to-date            Require HEAD to include a fetched remote branch
   fresh-base                    Classify the worktree against a remote base branch
   gitleaks-directory-scan       Scan a directory with Gitleaks
   ast-grep-examples             Run AST-grep rule examples
-  ast-grep-pack                 Print shipped unconditional AST-grep pack paths as JSON
   gha-workspace-policy          Check GitHub Actions workspace safety policy
   gha-output                    Write a collision-safe multiline GITHUB_OUTPUT record
-  gha-needs-results             Fail if required GitHub Actions job results failed
-  download-with-diagnostics     Download a URL and report HTTP status on failure
-  allocate-browser-safe-ports   Allocate Fetch-safe localhost ports
   prepare-trivy-db              Download the Trivy vulnerability database
   gha-artifacts-cleanup         Delete classified GitHub Actions artifacts
-  agent-issue-labels            Map changed paths to labels; create missing repository labels
   make-shard-matrix             Emit a [1..N] GitHub Actions shard matrix
-  install-github-release        Download a checksum-verified GitHub Release binary
   run-with-timeout              Run a command with GNU timeout or a Perl fallback
   lint-links                    Two-pass lychee: internal links fail, external warn
   wait-for-apt-locks            Wait until apt/dpkg lock files are free
-  ghcr-package-retention        Delete old GHCR package versions (KEEP_MIN or --main-history)
-  nuget-central-version         Validate a Directory.Packages.props PackageVersion delta
   verify-workflow-secrets       Check a secret inventory against live repository and environment secrets
   dead-code                     Gate unused code against a committed jscpd baseline
   link-skill                    Link one repository-local skill into an explicit consumer directory
@@ -49,37 +40,20 @@ with-host-lock
 
 host-storage --path <path> [--path <path>...] [--minimum-free-bytes <bytes>] [--pnpm-store] [--docker-root] [--docker-desktop-path <path>] [--discovery-timeout-ms <ms>]
 
-gha-runtime-audit
-  [--repository owner/name]   Default GITHUB_REPOSITORY
-  [--branch main]
-  [--median-threshold-floor <seconds>]    Off unless set. Must be below the ceiling
-  [--median-threshold-ceiling <seconds>]  Default 360. Flags a five-sample median above this
-  --pr-workflow <name|/regex/>     Repeatable
-  --push-workflow <name|/regex/>   Repeatable
-
 require-up-to-date --remote <name> --branch <name>
 fresh-base [--remote <name>] [--branch <name>] [--skip-fetch]
 gitleaks-directory-scan --config <path> [--directory <path>]
 ast-grep-examples --rules <directory> --config <path>
-ast-grep-pack
 gha-workspace-policy [--root <directory>] [--workflow-directory <directory>] [--action-directory <directory>]
 
 gha-output <name>
-gha-needs-results [label]
-download-with-diagnostics <url> <destination> [-- curl-args...]
-allocate-browser-safe-ports <count> [--forbidden-ports path]
 prepare-trivy-db
 gha-artifacts-cleanup run --run-id <id> [--keep-pattern glob] [--delete-pattern glob] [--patterns-file json]
 gha-artifacts-cleanup sweep --older-than-hours <n> [--keep-pattern glob] [--delete-pattern glob] [--patterns-file json]
-agent-issue-labels labels-from-paths [--labeler <path>] <path>...
-agent-issue-labels ensure-labels [--repo owner/name] [--policy-file json] [--update] <label>...
 make-shard-matrix <total>
-install-github-release --repo owner/name --version X --asset 'name-{platform}.tar.gz' --bin name [--tag-prefix PREFIX] [--expected-sha256 SHA256] [--no-checksum] [--checksums-asset NAME] [--version-flag FLAG] [--bin-dir DIR]
 run-with-timeout <timeout-seconds> <kill-after-seconds> <command...>
 lint-links [--offline] [--config PATH] [--glob PATTERN] [files...]
 wait-for-apt-locks
-ghcr-package-retention [--main-history] [--apply|--dry-run] [<url-encoded-package>...]
-nuget-central-version <trusted-props> <candidate-props> <metadata-json> <output-props>
 verify-workflow-secrets [--repo OWNER/NAME] [--confirm NAME,...] [--inventory MODULE] [--export NAME] [--branch NAME]
 dead-code --baseline PATH [--seed|--update] [--config PATH] [--binary PATH] [--repo-root PATH] [--entry GLOB]... [--snapshot-ignore GLOB]... [--exclude GLOB]...
 link-skill <name> --source-root <skills-dir> --target-root <consumer-skills-dir>  Link a repository-local skill
