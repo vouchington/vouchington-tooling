@@ -247,13 +247,17 @@ describe('ghcr-package-retention --main-history', { timeout: 60_000 }, () => {
     const context = setup({
       api: Array.from({ length: 10 }, (_, id) => version(id, [`sha-${sha(id)}`])),
     })
+    // Unsetting SECONDS removes Bash's timer behavior so only simulated pauses spend the budget.
+    const clock = join(context.bin, 'clock.sh')
+    writeFileSync(clock, 'unset SECONDS\nSECONDS=0\n')
     const result = run(context, ['--plan-only', 'api'], {
+      BASH_ENV: clock,
       GHCR_DELETE_LIMIT: '10',
       GHCR_DELETE_BUDGET_SECONDS: '3',
     })
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('::notice::Stopped deleting')
-    expect(result.stdout).toMatch(/api: [7-9] eligible version/)
+    expect(result.stdout).toContain('api: 7 eligible version(s) remaining')
     expect(deleted(context)).toEqual([])
   })
 
