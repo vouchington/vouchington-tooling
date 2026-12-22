@@ -75,29 +75,32 @@ exec ${realMkdir.trim()} "$@"
       { mode: 0o755 },
     )
 
-    const holder = completion(
-      spawnHostLock(home, 'expensive-build', 5, [
-        'bash',
-        '-c',
-        'touch "$1"; while [ ! -e "$2" ]; do sleep 0.02; done',
-        'host-lock-test',
-        ready,
-        release,
-      ]),
-    )
-    await waitForPath(ready)
+    const holder = spawnHostLock(home, 'expensive-build', 5, [
+      'bash',
+      '-c',
+      'touch "$1"; while [ ! -e "$2" ]; do sleep 0.02; done',
+      'host-lock-test',
+      ready,
+      release,
+    ])
+    const holderDone = completion(holder)
+    try {
+      await waitForPath(ready)
 
-    const loser = await completion(
-      spawnHostLock(home, 'expensive-build', 2, ['touch', marker], {
-        PATH: `${shimBin}:${process.env.PATH ?? ''}`,
-      }),
-    )
-    await writeFile(release, '')
+      const loser = await completion(
+        spawnHostLock(home, 'expensive-build', 2, ['touch', marker], {
+          PATH: `${shimBin}:${process.env.PATH ?? ''}`,
+        }),
+      )
 
-    expect(loser.code).toBe(1)
-    expect(loser.stderr).toContain('not acquired')
-    await expect(stat(marker)).rejects.toMatchObject({ code: 'ENOENT' })
-    await expect(holder).resolves.toMatchObject({ code: 0 })
+      expect(loser.code).toBe(1)
+      expect(loser.stderr).toContain('not acquired')
+      await expect(stat(marker)).rejects.toMatchObject({ code: 'ENOENT' })
+    } finally {
+      await writeFile(release, '').catch(() => holder.kill('SIGTERM'))
+      await holderDone
+    }
+    expect(holder.exitCode).toBe(0)
   }, 30_000)
 
   it('treats permission denial as live and uses ps for ambiguous probes', async () => {
