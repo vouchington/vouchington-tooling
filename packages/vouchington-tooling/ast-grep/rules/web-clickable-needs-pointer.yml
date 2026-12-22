@@ -22,7 +22,9 @@ rule:
         regex: '^(div|span|li|ul|ol|tr|td|th|section|article|header|footer|aside|nav|main|p|figure)$'
     - has:
         kind: jsx_attribute
-        regex: '^onClick'
+        has:
+          kind: property_identifier
+          regex: '^onClick$'
     - not:
         has:
           kind: jsx_attribute
@@ -32,6 +34,13 @@ rule:
           kind: jsx_attribute
           regex: '^role=[''"]button[''"]'
 examples:
+  - code: |
+      <div onClickCapture={rememberLinkScroll}>
+        <a href="/item">View item</a>
+        <a href="/other">View other item</a>
+      </div>
+    isValid: true
+    file: web/app/clickable-example.tsx
   - code: |
       <div onClick={fn}>click me</div>
     isValid: false
