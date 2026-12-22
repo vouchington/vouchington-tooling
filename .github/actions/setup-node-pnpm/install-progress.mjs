@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { readFile, statfs } from 'node:fs/promises'
 import { promisify } from 'node:util'
 
 import { growthBytes, nettopBytes, socketBytes } from './install-counters.mjs'
@@ -33,12 +33,29 @@ async function written(pid, options) {
   return new Map([['files', Number.parseInt(stdout, 10) * 1024]])
 }
 
+// Linux does not charge tmpfs or ramfs writes to /proc/<pid>/io write_bytes.
+// Check the install directory itself (it can be a separate mount) before walking it.
+const TMPFS_MAGIC = 0x01021994
+const RAMFS_MAGIC = 0x858458f6
+
+async function memoryFiles(_pid, options) {
+  const { type } = await statfs('node_modules')
+  if (type !== TMPFS_MAGIC && type !== RAMFS_MAGIC) return undefined
+  const { stdout } = await execute('du', ['-sb', 'node_modules/'], options)
+  return new Map([['size', Number.parseInt(stdout, 10)]])
+}
+
 export function watchProgress(pid, windowMs, progress) {
   const controller = new AbortController()
   const interval = Math.min(3000, Math.ceil(windowMs / 4))
   const options = { signal: controller.signal, timeout: interval }
   const timers = []
-  for (const sample of [received, written]) {
+  const counters = [
+    ['TCP received', received],
+    ['files written', written],
+  ]
+  if (process.platform === 'linux') counters.push(['node_modules growth', memoryFiles])
+  for (const [source, sample] of counters) {
     let previous
     let busy = false
     async function poll() {
@@ -49,7 +66,7 @@ export function watchProgress(pid, windowMs, progress) {
         if (!current) return
         if (!controller.signal.aborted && previous) {
           const bytes = growthBytes(previous, current)
-          if (bytes > 0) progress(sample === received ? 'TCP received' : 'files written', bytes)
+          if (bytes > 0) progress(source, bytes)
         }
         previous = current
       } catch {

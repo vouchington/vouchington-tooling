@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -75,6 +75,7 @@ async function install(behavior: string, env: Record<string, string | undefined>
   }
   for (const [key, value] of Object.entries(env)) if (value === undefined) delete childEnv[key]
   const dir = mkdtempSync(join(tmpdir(), 'fake-pnpm-'))
+  if (env.FAKE_MODULES) symlinkSync(env.FAKE_MODULES, join(dir, 'node_modules'))
   const log = join(dir, 'log')
   writeFileSync(log, '')
   writeFileSync(join(dir, 'pnpm'), fakePnpm)
@@ -242,6 +243,20 @@ describe('setup-node-pnpm install.mjs', () => {
       const result = await install('download,fail')
       expect(result.code).toBe(0)
       expect(result.calls).toHaveLength(1)
+    },
+  )
+
+  it.runIf(process.platform === 'linux')(
+    'keeps a silent install alive as files grow on tmpfs',
+    async () => {
+      const modules = mkdtempSync('/dev/shm/pnpm-modules-')
+      try {
+        const result = await install('silent,fail', { FAKE_MODULES: modules })
+        expect(result.code).toBe(0)
+        expect(result.calls).toHaveLength(1)
+      } finally {
+        rmSync(modules, { recursive: true, force: true })
+      }
     },
   )
 
