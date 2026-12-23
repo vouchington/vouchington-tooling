@@ -33,15 +33,11 @@ export {
   type RetryOnTransportErrorOptions,
 } from './fetch-retry.mts'
 export { readRecentLog } from './log-tail.mts'
-export { FETCH_FORBIDDEN_PORTS, isFetchForbiddenPort, isFetchSafePort } from './fetch-ports.mts'
 export {
   allocateReservedPorts,
-  listenOnFetchSafeEphemeralPort,
-  listenOnFetchSafeLoopback,
   readKernelEphemeralPortRange,
   reserveLoopbackPorts,
   servicePortBand,
-  type ListenOnLoopback,
   type ReservedPort,
   type ReservePorts,
   type ServicePortBandRange,

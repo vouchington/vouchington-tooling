@@ -59,6 +59,9 @@ importers:
       '@typescript-eslint/parser':
         specifier: ^8.76.0
         version: 8.76.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+      '@vouchington/utils':
+        specifier: ^0.16.0
+        version: 0.16.0
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3
@@ -1219,6 +1222,10 @@ packages:
 
   '@vouchington/postgres@0.8.0':
     resolution: {integrity: sha512-1jbqu/TE1lkrGSKBbTV7+hR9JqG2g2dpdOf9IDH/3No7MGz0aMb5Rn1e2CVxk3vM8IRcpAhjhBDGtHYnBAc+Ig==}
+    engines: {node: '>=24.0.0'}
+
+  '@vouchington/utils@0.16.0':
+    resolution: {integrity: sha512-YfivLHp3XxTEvrNojTwpeFObukMUJ1M/U+aEua/A0BTu0GsHNBUKW8CUIqEHLWtxBBLzsUBqy7Wm7CojU336XQ==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/vitest@0.1.0':
@@ -3124,6 +3131,8 @@ snapshots:
       sql-template-strings: 2.2.2
     transitivePeerDependencies:
       - pg-native
+
+  '@vouchington/utils@0.16.0': {}
 
   '@vouchington/vitest@0.1.0(vitest@5.1.2)':
     dependencies:

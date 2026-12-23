@@ -111,11 +111,6 @@
       "import": "./dist/markdown-article-links/index.mjs",
       "default": "./dist/markdown-article-links/index.mjs"
     },
-    "./markdown-canonical-children": {
-      "types": "./dist/markdown-canonical-children/index.d.mts",
-      "import": "./dist/markdown-canonical-children/index.mjs",
-      "default": "./dist/markdown-canonical-children/index.mjs"
-    },
     "./ci-local": {
       "types": "./dist/ci-local/index.d.mts",
       "import": "./dist/ci-local/index.mjs",
@@ -210,6 +205,7 @@
     "@types/mdast": "4.0.4",
     "@types/unist": "3.0.3",
     "@typescript-eslint/parser": "^8.76.0",
+    "@vouchington/utils": "^0.16.0",
     "csv-parse": "7.0.3",
     "picomatch": "4.0.7",
     "remark": "15.0.1",

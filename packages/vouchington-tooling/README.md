@@ -453,10 +453,6 @@ import {
   discoverMarkdownArticles,
 } from 'vouchington-tooling/markdown-article-links'
 import {
-  checkCanonicalChildLinks,
-  readCanonicalMarkdownChildren,
-} from 'vouchington-tooling/markdown-canonical-children'
-import {
   checkAstGrepConfigParity,
   discoverAstGrepConfig,
 } from 'vouchington-tooling/ast-grep-config-parity'
@@ -531,14 +527,6 @@ cannot pass. `listTrackedFiles(root, dir)` replaces the git runner, for example 
 `checkAstGrepIgnoresFreshness(repoRoot, trackedFiles, { localRuleDir })` (same subpath) reads each
 tracked `*.yml` rule under `localRuleDir` and returns `{ ruleFile, entry }[]` for every `ignores:`
 entry that names no tracked file and matches no tracked glob.
-
-`vouchington-tooling/markdown-canonical-children` composes a split Markdown index with the children it
-lists as `- <a id="x"></a>[Title](child.md)` entries. `readCanonicalMarkdownChildren(repoRoot,
-rootFile, rootContent, trackedFiles, contentsByFile, errors)` pushes `::error` strings for missing,
-untracked, out-of-repo, or symlink-escaping children and returns the composed content with
-`sourceAtLine` and `sourceAtOffset` mapping back to the original file and line; children do not
-recurse. `checkCanonicalChildLinks(ctx, { parents })` requires every child linked with a `#fragment`
-in a listed parent to also have a whole-file link. The parent paths are the caller's.
 
 `vouchington-tooling/markdown-article-links` checks rendered article links statically. It bundles no
 markdown parser or renderer: the caller supplies all three callbacks.
@@ -827,9 +815,9 @@ HTTP integration suites (no product fixtures or templates):
 - Process supervision & logs: `startManagedProcess` (takes explicit `logsDir`), `waitForService`,
   `watchForPostReadyExit`, `serviceExitMessage`, `formatExitStatus`, `readRecentLog`, and
   `POST_READY_EXIT_MARKER_PREFIX`.
-- Fetch-safe port allocation: `FETCH_FORBIDDEN_PORTS`, `isFetchForbiddenPort`, `isFetchSafePort`,
-  `allocateReservedPorts`, `reserveLoopbackPorts`, `listenOnFetchSafeEphemeralPort`,
-  `listenOnFetchSafeLoopback`, `readKernelEphemeralPortRange`, and `servicePortBand`.
+- Fetch-safe port reservation: `allocateReservedPorts`, `reserveLoopbackPorts`,
+  `readKernelEphemeralPortRange`, and `servicePortBand`. To bind a server directly, use
+  `@vouchington/utils/fetch-ports`.
 - Streaming HTTP trace proxy & asset concurrency broker: `createTraceProxy`, `buildUpstreamHeaders`,
   `ASSET_CONCURRENCY_PATH`, `createAssetConcurrencyBroker`, and
   `createCrossProcessConcurrencyLimiter`.
