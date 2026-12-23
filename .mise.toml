@@ -1,3 +1,4 @@
 [tools]
+actionlint = "1.7.12"
 # Complexity scores differ by scc release. This is the Vouchington product pin.
 "github:boyter/scc" = "3.7.0"
