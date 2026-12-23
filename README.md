@@ -30,6 +30,9 @@ Pin these composite actions the same way as the others (full commit SHA, trailin
   `resolve-pnpm-version` (which retries a timed-out lookup or a 408/429/5xx registry response),
   then downloads that pnpm version's native binary, and runs a frozen install with no pnpm store
   cache. `install-scripts: 'false'` adds `--ignore-scripts`.
+  When the mise config named by `bun-version-file` (default `.mise.toml`) pins `bun` in `[tools]`,
+  the action also downloads that Bun release from the npm registry, under the same deadline, and
+  puts it on `PATH`, so Bun's built-in tools need no package dependency.
   The caller runs `actions/checkout` first.
   By default the action installs the whole workspace. To limit every attempt to selected
   packages, set `install-filters` to one pnpm selector per line. Append `...` to include

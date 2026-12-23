@@ -1,6 +1,6 @@
 name: Setup Node.js and pnpm
 description: >
-  Sets up Node.js from a version file and pnpm 12, then installs the full workspace or selected packages
+  Sets up Node.js from a version file, pnpm 12 and, when the mise config pins one, Bun, then installs the full workspace or selected packages
   without a pnpm store cache. One total deadline covers the Node.js and pnpm binary downloads and
   the install; each makes a few short attempts inside that deadline and retries only an attempt
   that timed out or hit a network/registry error, and only while budget remains, logging the
@@ -34,6 +34,11 @@ inputs:
   install-attempts:
     description: 'Maximum pnpm install attempts; only an attempt that timed out or failed with a network/registry error is retried, set 1 to disable retries'
     default: '3'
+  bun-version-file:
+    description: >
+      mise config, relative to the workspace root, whose [tools] bun pin selects the Bun release
+      to download. When the file or its bun pin is missing, no Bun is installed.
+    default: '.mise.toml'
 runs:
   using: composite
   steps:
@@ -76,6 +81,14 @@ runs:
         PNPM_VERSION: ${{ steps.pnpm-version.outputs.version }}
         SETUP_NODE_PNPM_DEADLINE_SECONDS: ${{ inputs.deadline-seconds }}
       run: node "$GITHUB_ACTION_PATH/download-pnpm.mjs"
+    # Bun's built-in tools (bun check, bun fmt, bun test) install outside the package manager, so
+    # their pin lives in the mise config. Same registry, integrity check and deadline as pnpm.
+    - name: Download Bun
+      shell: bash
+      env:
+        BUN_VERSION_FILE: ${{ inputs.bun-version-file }}
+        SETUP_NODE_PNPM_DEADLINE_SECONDS: ${{ inputs.deadline-seconds }}
+      run: node "$GITHUB_ACTION_PATH/download-bun.mjs"
     # No pnpm store cache: on hosted runners a fresh install is fast enough, and restoring and
     # saving the store costs more than it saves.
     # Output and byte progress reset only the idle timer. Both install modes share the original deadline.
