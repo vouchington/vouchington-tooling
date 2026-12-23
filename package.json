@@ -2,7 +2,7 @@
   "name": "vouchington-tooling-workspace",
   "version": "0.0.0",
   "private": true,
-  "description": "Public Vouchington tooling: CLI, libraries, and house-style ESLint rules.",
+  "description": "Public Vouchington tooling: CLI and libraries.",
   "homepage": "https://github.com/vouchington/vouchington-tooling#readme",
   "bugs": {
     "url": "https://github.com/vouchington/vouchington-tooling/issues"
