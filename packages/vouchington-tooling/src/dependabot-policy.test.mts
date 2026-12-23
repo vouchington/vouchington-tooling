@@ -93,6 +93,7 @@ describe('Dependabot policy', () => {
     const npm = config.updates.find((update) => update['package-ecosystem'] === 'npm')
     expect(npm?.cooldown.exclude).toEqual([
       '@vouchington/postgres',
+      '@vouchington/vitest',
       '@vouchington/worker-runtime',
       'eslint-plugin-no-mistakes',
       'no-mistakes',

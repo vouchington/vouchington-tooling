@@ -1,4 +1,4 @@
-import { DEFAULT_STORYBOOK_PROGRESS_PREFIX } from '../vitest-diagnostics/index.mts'
+import { DEFAULT_STORYBOOK_PROGRESS_PREFIX } from './progress-marker.mts'
 import type { ResolvedStorybookBrowserProject, StorybookBrowserProject } from './types.mts'
 
 const MAX_STARTUP_ATTEMPTS = 3

@@ -8,6 +8,7 @@ updates:
       default-days: 7
       exclude:
         - '@vouchington/postgres'
+        - '@vouchington/vitest'
         - '@vouchington/worker-runtime'
         - eslint-plugin-no-mistakes
         - no-mistakes

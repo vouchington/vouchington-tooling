@@ -18,7 +18,7 @@ npm install @libpg-query/parser
 # optional, for finite-enum-ripple or post-publication-inventory
 # (classic compiler API; typescript@7's package root is version-only)
 npm install @typescript/typescript6
-# optional, only if you use the Vitest reporter export
+# optional, only if you use the Vitest runtime helpers in integration-test-helpers
 npm install vitest
 ```
 
@@ -356,7 +356,8 @@ Everything repository-specific is a parameter: the Vitest project name (also the
 output marker), the command and argv, the `--result-file` paths removed before each attempt, the
 `--completion-file` whose appearance is recorded, the optimizeDeps config path named in the
 guidance, the env var prefix (default `STORYBOOK_BROWSER`) and the progress marker prefix (default
-`[vitest-browser-progress]`, the one `createVitestStorybookProgressReporter` writes). The Vitest
+`[vitest-browser-progress]`, the one `createVitestStorybookProgressReporter` from
+`@vouchington/vitest/diagnostics` writes). The Vitest
 config must read `VITEST_STORYBOOK_BROWSER`, `VITEST_STORYBOOK_BROWSER_API_PORT` and
 `VITEST_STORYBOOK_BROWSER_CACHE_DIR`, which the runner sets for each attempt, and
 `VITEST_COVERAGE_SCOPE`, set to the project name. Exits 2 on a usage error. The runner is POSIX-only (it signals process
@@ -470,13 +471,6 @@ import { validateNugetUpdate } from 'vouchington-tooling/nuget-central-version'
 import { runDeadCodeGate } from 'vouchington-tooling/dead-code'
 import { parseUniqueSwiftBinaryTargetChecksum } from 'vouchington-tooling/swift-source-offset'
 import { validateResolvedPinDelta } from 'vouchington-tooling/swift-resolved-pin-delta'
-import {
-  createForkLeakDetector,
-  createVitestWorkerExitDiagnosticsReporter,
-  formatDiagnosticReportSummaries,
-  readDiagnosticReportSummaries,
-  registerForkExitSentinel,
-} from 'vouchington-tooling/vitest-diagnostics'
 import { runGh, runGit } from 'vouchington-tooling/gh-cli'
 import {
   shellScriptViolations,
@@ -538,10 +532,6 @@ cannot pass. `listTrackedFiles(root, dir)` replaces the git runner, for example 
 `checkAstGrepIgnoresFreshness(repoRoot, trackedFiles, { localRuleDir })` (same subpath) reads each
 tracked `*.yml` rule under `localRuleDir` and returns `{ ruleFile, entry }[]` for every `ignores:`
 entry that names no tracked file and matches no tracked glob.
-
-`vouchington-tooling/fixture-deadline` exports `createFixtureDeadline(timeoutMs = 4000)`, a test
-helper that returns a function yielding the milliseconds left in a per-case budget and throwing once
-it is spent.
 
 `vouchington-tooling/markdown-canonical-children` composes a split Markdown index with the children it
 lists as `- <a id="x"></a>[Title](child.md)` entries. `readCanonicalMarkdownChildren(repoRoot,
@@ -688,130 +678,6 @@ audit finishes, when the process receives SIGINT, SIGTERM, or SIGHUP, and on the
 previous process died first, including SIGKILL. Each workspace records its owner's PID so a later
 audit can delete directories whose owner is gone.
 
-`vitest-diagnostics` reads Node diagnostic report JSON from a caller-selected directory. It sorts
-filenames, tolerates partial files, returns only a bounded field allowlist, and never emits raw
-native frame symbols. Both structured reads and text rendering have hard report-count limits.
-
-Fork diagnostics use a caller-selected `recordDirectory` in both the worker setup file and the
-main-process reporter. Call `registerForkExitSentinel({ recordDirectory })` once per fork, then
-update `setCurrentForkExitModule` and `setCurrentForkExitProject` around tests. Construct
-`createVitestWorkerExitDiagnosticsReporter({ recordDirectory })` in the Vitest reporter list
-before workers start. The reporter clears stale records at construction, preserves them across
-watch reruns, and prints an attribution summary only for abnormal worker exits. The worker writes
-a synchronous stderr line and one JSONL file per PID; a start record without an exit record
-identifies a fork killed before its handler could run. `createForkLeakDetector` accepts tracked
-resource names and warmup, threshold, and sustained-growth settings; the caller supplies each
-checkpoint's resource counts. `getForkLeakDetector` keeps one detector for the process.
-`formatForkLeakDiagnostics` stays a one-line summary unless resource counts are passed, in which
-case it prints the multi-line report and optional pool metrics. `waitForForkLeakHandshakeSettle`
-waits for a caller-supplied pool snapshot to settle. `installTestNetworkAllowlist` takes the
-allowed hosts, an exempt predicate, and the state key. `checkAndRestoreFakeTimers` restores real
-timers and returns a diagnostic when a test left fake timers installed.
-`countResourcesByType` turns resource names into per-type counts and `recordForkLeakCheckpoint`
-feeds a handshake settlement's counts to a detector. `formatForkLeakDiagnostics` takes an optional
-fourth argument, `{ poolMetricsLabel }`, to replace the default `pool metrics:` label (for example
-`'PostgreSQL pool metrics:'`).
-
-`ciReporters(options?)` builds the Vitest `reporters` list from env vars, and `ciOutputFile(options?)`
-builds `outputFile`. Unset or empty `VITEST_CI_REPORTERS` returns `undefined` (or `default` plus file
-progress when `VITEST_DIAGNOSTICS=1`); `run` returns `minimal`, the optional Storybook progress
-reporter (`VITEST_STORYBOOK_BROWSER=1`), `github-actions`, `junit`, `extraReporters`,
-`hanging-process`, and file progress (stdout with `VITEST_DIAGNOSTICS=1`, appended to
-`VITEST_FILE_PROGRESS_FILE` when set). Options: `env`, `envNames` (rename any variable; see
-`DEFAULT_CI_REPORTER_ENV_NAMES`), `fileProgressPrefix`, `storybookProgressPrefix`, `extraReporters`
-(for example the two reporters below), and `cwd`. The progress reporters print
-`<prefix> event=start|finish module="..."` and `<prefix> seq=N event=module-*` lines; the defaults
-are `[vitest-file]` and `[vitest-browser-progress]`, exported as `DEFAULT_FILE_PROGRESS_PREFIX` and
-`DEFAULT_STORYBOOK_PROGRESS_PREFIX`. Pass the same prefix to `formatFileProgress`,
-`formatStorybookProgressMarker`, and `latestStorybookProgressSequence(text, prefix)` when parsing.
-These stay in the Node entry, never the browser entry.
-
-`new VitestNoSkipsReporter()` fails an otherwise `passed` run when any test result is skipped by
-setting `process.exitCode = 1` and writing a message to stderr; it never rejects, so coverage
-reports and thresholds still run. A failed or interrupted run, or one with unhandled errors, keeps
-its own outcome. It does not alter results, so JUnit still records the skips. `createVitestTeardownOverrunReporter({ tag? })` writes a
-process and active-resource snapshot to stderr from `onProcessTimeout`, which Vitest's exit watchdog
-fires at the `teardownTimeout` deadline just before it force-exits; `formatTeardownOverrunDiagnostics`
-builds the text and `tag` defaults to `DEFAULT_TEARDOWN_OVERRUN_TAG` (`[vitest-teardown-overrun]`).
-Pass both through `ciReporters({ extraReporters: [new VitestNoSkipsReporter(),
-createVitestTeardownOverrunReporter()] })`.
-
-`vouchington-tooling/vitest-diagnostics/browser` is the browser-safe entry for Storybook and Vitest
-browser projects, for example a root fake-timer setup file shared with a Node project. It exports
-only `checkAndRestoreFakeTimers`, `formatFakeTimerLeakDiagnostics`, and the `FakeTimerController`
-type, and its import graph contains no `node:*` imports (a test enforces this), so it needs no Vite
-`optimizeDeps` entry. The resource, fork-leak, reporter, and network-allowlist helpers stay in the
-Node entry, and the effective-timeout cap is a config-time plugin that belongs in Node config.
-
-Use a caller-owned run directory: the reporter clears only regular numeric PID `.jsonl` files
-there at construction and leaves the directory and other files alone. Application metrics and CI artifact handling stay with the caller.
-
-`vitest-effective-timeout` exports `effectiveTimeoutCap`. The plugin rejects a project whose effective
-`testTimeout` or `hookTimeout` is missing, non-finite, non-positive, or above the caller-supplied cap
-(default 30 seconds). The plugin name, the expected root config filename, and the profile scratch
-directory are parameters. `checkFiniteTimeoutProfiles` writes one scratch project per admission
-profile and can take a caller-supplied runner.
-
-`playwright-config` is the dev-only config-time counterpart of the `playwright` runtime helpers, and
-`@playwright/test` stays an optional peer. `createPlaywrightTimeoutGuard({ maxTimeoutMs, fixtureName, banOverrides })`
-returns `guardTestTimeouts(test)`, which rejects `setTimeout` and `slow` calls and fixture, `use`, and
-`describe.configure` timeouts above the cap (default 30,000 ms) and forbids overriding the automatic
-guard fixture. Set `banOverrides: true` to reject every `test.setTimeout`, `info.setTimeout`, and
-`describe.configure({ timeout })` override regardless of value while keeping project configuration
-and fixture tuple budgets validated against `maxTimeoutMs`. It also returns `validateConfigTimeouts`
-for config files, `assertResolvedTimeouts` for global setup, and `protectHookTimeouts` for
-`beforeAll` and `afterAll`. Pass Playwright's own `test` (or a base with no fixture timeout options)
-to `guardTestTimeouts`: fixtures inherited from an earlier `extend` cannot be enumerated and are not
-validated. `runnablePlaywrightTest` removes whole-test skip methods from the public types.
-`createPlaywrightConfig` assembles a validated `PlaywrightTestConfig` from caller-supplied
-`testDir`, `baseURL`, `projects`, `webServer`, `use`, and optional `timeoutGuard`, using
-`DEFAULT_PLAYWRIGHT_USER_AGENT`, `createReporter`, `loggedShellCommand`, `nodeServerCommand`,
-`playwrightWebServerLogDir`, `shellQuote`, `withNodeOption`, `parseMaxWorkers`, and
-`assetHostResolverRule`; the OpenTelemetry preload path and extra reporters are parameters.
-
-`playwright` monitors browser console errors, web errors, dialogs, page crashes, and failed
-requests during Playwright tests. `@playwright/test` is an optional peer. `createBrowserTest` and
-`withMonitoredPage` install the generic telemetry blocks (Google Tag Manager, Google Analytics, and
-DoubleClick) and fail the test when an unallowlisted issue remains. Passing `rules` replaces those
-generic defaults rather than adding to them; spread `BLOCKED_EXTERNAL_NETWORK_RULES` to extend them. The default request-failure allowlist follows
-the active rules, and when two rules match one URL the later rule wins. `assertTimeout` runs in both
-`createBrowserTest` and `withMonitoredPage`.
-Pass host-specific block rules and request-failure allowlist entries, a warning pattern, and a timeout checker; the default warning
-pattern records React hydration and render warnings. The fixture does not import a product timeout
-guard: pass `assertTimeout` when the caller owns the timeout cap.
-
-`playwright` waits for below-fold hydration, retries transient local connection loss, navigates
-through an injectable Turnstile stub, and scrolls a caller-supplied sentinel into view.
-`@playwright/test` is an optional peer. The stub's attribute name and token default to `data-pw`
-and `PLAYWRIGHT_TURNSTILE_TOKEN`. The scroll helper's sentinel test id defaults to
-`infinite-scroll-sentinel`.
-
-`playwright` provides dev-only Playwright helpers: browser-state reset helpers
-(`clearCookiesPreservingLocalStorage`, `removeLocalStorageKeys`,
-`removeLocalStorageKeysBeforeNavigation`, `resetAnonymousBrowserStateBeforeNavigation`), a virtual
-authenticator, a Radix dropdown opener, a Storybook index probe, required-value and mobile overflow
-assertions, an image-response guard, random suffixes, viewport sizes, a 1x1 PNG fixture, RFC 6238
-TOTP codes, and a test-lifecycle reporter. The reporter prints one JSON line per test with the
-marker `playwright-test-lifecycle`. `@playwright/test` is an optional peer. TOTP setup and cleanup
-stay with the caller.
-
-`storybookBundleHasStory` returns `false` for a readable index without the requested story.
-An index request failure or non-OK HTTP response throws `StorybookIndexAccessError`, with
-`kind` (`request` or `http`) and an HTTP `status` when available. Its diagnostic omits request
-credentials and response bodies. Malformed JSON remains a hard failure.
-
-`createBrowserErrorsFixture`, `withMonitoredPage`, and `BrowserIssueMonitor` take the narrow
-exported `MonitoredTestInfo` type (`attach`, `status`, `expectedStatus`, `timeout`) instead of
-Playwright's full `TestInfo`. A real `TestInfo` is assignable to it, so no cast is needed.
-
-`TestLifecycleReporter` accepts `failOnSkippedTests`, a plain boolean that defaults to `false`; the
-reporter never reads `process.env.CI`, so the caller opts in explicitly:
-`reporter: [[TestLifecycleReporter.modulePath, { failOnSkippedTests: Boolean(process.env.CI) }]]`.
-When enabled, a run that would otherwise pass fails through the reporter's `onEnd` result status,
-and stderr lists each skipped test's title path and `file:line`. Every test whose latest attempt
-is `skipped` counts, including `test.fixme`, `test.skip`, and runtime `test.skip()`, because
-Playwright reports all of them as `skipped`. A run that already failed keeps its status.
-
 ### Generated arbiter input
 
 The `pg-schema-snapshot` export also provides `projectGeneratedArbiterInput(conflict)` for
@@ -950,63 +816,6 @@ const report = buildStaleReport(baseline, [logText], (route) => route) // report
 - `buildStaleReport(baseline, logTexts, resolveRoute)` and `findStaleBaselineEntries` never treat a
   missing or malformed diagnostic kind as evidence of absence: `sufficient` is false then, and the
   scopes of that kind stay unreported.
-
-## PostgreSQL test helpers
-
-Use `vouchington-tooling/postgres-test-faults` for Vitest spies on queries and transactions.
-These helpers require the optional peers `vitest` and `@vouchington/postgres` (0.6.4 or later).
-
-Import pool faults, lock observers, executor helpers and their types directly from
-`@vouchington/postgres/testing`. Use its `runPoolObservationExclusively` when instrumenting
-a shared pool so observations serialize with the platform fault helpers.
-
-## Shared-database scope guard (test-only)
-
-`vouchington-tooling/shared-db-scope-guard` is a dev/test-only Vitest helper (requiring the
-optional `vitest` and `@vouchington/postgres` peers) that fails tests whose shared-database calls
-omit an owned ID list, keyset cursor, transaction reservation, or proven owned keyset read.
-
-Pass the logical guarded database name (`database`) when constructing the guard and runner so
-process-global registries survive `vi.resetModules()` and stay isolated per database:
-
-```ts
-import {
-  configureTestPostgresSessions,
-  createSharedDbScopeGuard,
-  createSharedDbScopeGuardRunner,
-  getSharedOwnedKeysetReadPolicy,
-} from 'vouchington-tooling/shared-db-scope-guard'
-
-const keysetPolicy = getSharedOwnedKeysetReadPolicy({
-  database: 'myapp',
-  operation: 'searchInbox',
-  table: 'inbox_items',
-})
-const guard = createSharedDbScopeGuard({
-  database: 'myapp',
-  idsOnlyOperations: ['searchInbox'],
-  reservableOperations: [{ operation: 'cleanupCursors', table: 'cursor_table' }],
-  policies: [keysetPolicy],
-})
-
-// In a Vitest setup file:
-configureTestPostgresSessions(process.env, { extraSettings: { 'hnsw.ef_search': 1000 } })
-guard.installObserver()
-
-// In a Vitest runner file:
-export default createSharedDbScopeGuardRunner({ database: 'myapp' })
-```
-
-Exports: `createSharedDbScopeGuard`, `createSharedDbScopeGuardRunner`,
-`installSharedDbScopeObserver`, `OwnedKeysetReadPolicy`, `getSharedOwnedKeysetReadPolicy`,
-`isImmediateUuidPredecessor`, `assertGuardedDatabaseName`, `getSharedDbScopeViolationStore`,
-`getSharedDbTransactionReservationStore`, `sharedDbScopeTestIdentity`,
-`configureTestPostgresSessions`, `parseTestStatementTimeout`, `FAST_TEST_STATEMENT_TIMEOUT_MS`,
-`MIN_TEST_STATEMENT_TIMEOUT_MS`, and `MAX_TEST_STATEMENT_TIMEOUT_MS`.
-
-The package's own tests start a throwaway cluster with `initdb`/`pg_ctl` found through
-`POSTGRES_BIN_DIR`, `PATH` or a standard install location. They skip where no server can run and
-fail under `CI`.
 
 ## Integration test helpers (test-only)
 

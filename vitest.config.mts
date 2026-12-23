@@ -40,8 +40,6 @@ export default defineConfig({
         'packages/*/src/shared-context/index.mts',
         'packages/*/src/gha-artifacts-cleanup/index.mts',
         'packages/*/src/pg-schema-snapshot/index.mts',
-        'packages/*/src/postgres-test-faults/index.mts',
-        'packages/*/src/shared-db-scope-guard/index.mts',
         'packages/*/src/integration-test-helpers/index.mts',
         'packages/*/src/request-query-profile/index.mts',
         'packages/*/src/request-query-profile/types.mts',
@@ -65,12 +63,6 @@ export default defineConfig({
           branches: 100,
         },
         'packages/vouchington-tooling/src/pr-description/**': {
-          lines: 100,
-          functions: 100,
-          statements: 100,
-          branches: 100,
-        },
-        'packages/vouchington-tooling/src/shared-db-scope-guard/**': {
           lines: 100,
           functions: 100,
           statements: 100,

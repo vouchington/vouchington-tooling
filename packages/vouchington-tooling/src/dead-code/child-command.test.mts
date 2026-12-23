@@ -1,9 +1,9 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createFixtureDeadline } from '@vouchington/vitest/fixture-deadline'
 import { describe, expect, it, vi } from 'vitest'
 import { ChildCommandCleanupError, runChildCommand } from './child-command.mts'
-import { createFixtureDeadline } from '../fixture-deadline/index.mts'
 
 const descendant = `
   const { spawn } = require('node:child_process')

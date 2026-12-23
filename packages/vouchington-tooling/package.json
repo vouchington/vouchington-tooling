@@ -106,11 +106,6 @@
       "import": "./dist/ast-grep-config-parity/index.mjs",
       "default": "./dist/ast-grep-config-parity/index.mjs"
     },
-    "./fixture-deadline": {
-      "types": "./dist/fixture-deadline/index.d.mts",
-      "import": "./dist/fixture-deadline/index.mjs",
-      "default": "./dist/fixture-deadline/index.mjs"
-    },
     "./markdown-article-links": {
       "types": "./dist/markdown-article-links/index.d.mts",
       "import": "./dist/markdown-article-links/index.mjs",
@@ -161,31 +156,6 @@
       "import": "./dist/swift-resolved-pin-delta/index.mjs",
       "default": "./dist/swift-resolved-pin-delta/index.mjs"
     },
-    "./vitest-diagnostics": {
-      "types": "./dist/vitest-diagnostics/index.d.mts",
-      "import": "./dist/vitest-diagnostics/index.mjs",
-      "default": "./dist/vitest-diagnostics/index.mjs"
-    },
-    "./vitest-diagnostics/browser": {
-      "types": "./dist/vitest-diagnostics/browser.d.mts",
-      "import": "./dist/vitest-diagnostics/browser.mjs",
-      "default": "./dist/vitest-diagnostics/browser.mjs"
-    },
-    "./vitest-effective-timeout": {
-      "types": "./dist/vitest-effective-timeout/index.d.mts",
-      "import": "./dist/vitest-effective-timeout/index.mjs",
-      "default": "./dist/vitest-effective-timeout/index.mjs"
-    },
-    "./playwright-config": {
-      "types": "./dist/playwright-config/index.d.mts",
-      "import": "./dist/playwright-config/index.mjs",
-      "default": "./dist/playwright-config/index.mjs"
-    },
-    "./playwright": {
-      "types": "./dist/playwright/index.d.mts",
-      "import": "./dist/playwright/index.mjs",
-      "default": "./dist/playwright/index.mjs"
-    },
     "./gh-cli": {
       "types": "./dist/gh-cli/index.d.mts",
       "import": "./dist/gh-cli/index.mjs",
@@ -200,11 +170,6 @@
       "types": "./dist/gh-api-shell-quoting/index.d.mts",
       "import": "./dist/gh-api-shell-quoting/index.mjs",
       "default": "./dist/gh-api-shell-quoting/index.mjs"
-    },
-    "./postgres-test-faults": {
-      "types": "./dist/postgres-test-faults/index.d.mts",
-      "import": "./dist/postgres-test-faults/index.mjs",
-      "default": "./dist/postgres-test-faults/index.mjs"
     },
     "./request-query-profile": {
       "types": "./dist/request-query-profile/index.d.mts",
@@ -231,11 +196,6 @@
       "types": "./dist/pr-description/index.d.mts",
       "import": "./dist/pr-description/index.mjs",
       "default": "./dist/pr-description/index.mjs"
-    },
-    "./shared-db-scope-guard": {
-      "types": "./dist/shared-db-scope-guard/index.d.mts",
-      "import": "./dist/shared-db-scope-guard/index.mjs",
-      "default": "./dist/shared-db-scope-guard/index.mjs"
     },
     "./integration-test-helpers": {
       "types": "./dist/integration-test-helpers/index.d.mts",
@@ -264,9 +224,9 @@
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.4",
-    "@playwright/test": "1.66.0",
     "@types/picomatch": "^4.0.3",
     "@vouchington/postgres": "0.8.0",
+    "@vouchington/vitest": "^0.1.0",
     "@vouchington/worker-runtime": "0.3.2",
     "glide-mq": "^0.20.0",
     "no-mistakes": "0.116.0",
@@ -274,7 +234,6 @@
     "typescript5": "npm:typescript@5.9.3"
   },
   "peerDependencies": {
-    "@playwright/test": ">=1.64.1",
     "@vouchington/postgres": ">=0.6.4",
     "@vouchington/worker-runtime": ">=0.2.1",
     "no-mistakes": "*",
@@ -282,9 +241,6 @@
     "vitest": ">=5"
   },
   "peerDependenciesMeta": {
-    "@playwright/test": {
-      "optional": true
-    },
     "no-mistakes": {
       "optional": true
     },
