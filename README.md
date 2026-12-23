@@ -177,7 +177,6 @@ Subpath imports keep consumers off modules they do not need. Heavy parsers are o
 
 ```ts
 import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
-import { readStringLiteral } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
   buildSharedContext,
@@ -217,7 +216,7 @@ URL, deduplicated by key (`#N` or lowercased `owner/repo#N`).
 `parseNonClosingRefs` collects `Ref`, `Refs` and `Part of` keys from text the caller has already
 scoped, such as a "Related issues" section.
 
-`sql-ast` requires the optional dependency `@libpg-query/parser`. `sql-scanner` does not.
+`sql-ast` requires the optional dependency `@libpg-query/parser`.
 
 Security-sensitive helpers are provider-neutral and fail closed on malformed artifacts. Product policy, credentials, and network transport remain in
 the consuming repository.
