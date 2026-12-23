@@ -413,7 +413,6 @@ gone.
 
 ```ts
 import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
-import { readStringLiteral } from 'vouchington-tooling/sql-scanner'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
   buildSharedContext,
