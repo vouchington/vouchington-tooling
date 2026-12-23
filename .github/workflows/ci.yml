@@ -83,18 +83,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Install actionlint
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          node-version: 24
-      - id: pnpm-version
-        uses: ./.github/actions/resolve-pnpm-version
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          version: ${{ steps.pnpm-version.outputs.version }}
-          install: false
-          node-version-file: false
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run actionlint
+          # Pin mise itself; bump it in a reviewed PR to a release at least 7 days old.
+          version: 2026.11.8
+          install_args: actionlint
+          cache: false
+        timeout-minutes: 3
+      - run: mise exec -- actionlint
 
   # Runs the composite action end to end so download-pnpm.mjs and install.mjs execute on real
   # runners. ubuntu-slim has what the action needs (bash, Node from actions/setup-node).
