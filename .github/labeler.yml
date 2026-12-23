@@ -2,10 +2,6 @@ tooling:
   - changed-files:
       - any-glob-to-any-file:
           - 'packages/vouchington-tooling/**'
-eslint-plugin:
-  - changed-files:
-      - any-glob-to-any-file:
-          - 'packages/eslint-plugin-vouchington/**'
 docs:
   - changed-files:
       - any-glob-to-any-file:

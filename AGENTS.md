@@ -1,6 +1,6 @@
 # Development
 
-pnpm workspace. Node >= 24. Two published packages live under `packages/`.
+pnpm workspace. Node >= 24. One published package lives under `packages/`.
 
 pnpm 12 is required but never pinned: no `packageManager` or `devEngines.packageManager` field,
 no Corepack, and every `pnpm/setup` step in a workflow takes only the resolved `version` after
@@ -31,7 +31,6 @@ pnpm run test:coverage
 ## Packages
 
 - `vouchington-tooling` — CLI (`vouchington`) and subpath libraries
-- `eslint-plugin-vouchington` — non-generic Vouchington lint rules
 
 ## Scope
 

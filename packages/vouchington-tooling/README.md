@@ -359,10 +359,7 @@ guidance, the env var prefix (default `STORYBOOK_BROWSER`) and the progress mark
 `[vitest-browser-progress]`, the one `createVitestStorybookProgressReporter` writes). The Vitest
 config must read `VITEST_STORYBOOK_BROWSER`, `VITEST_STORYBOOK_BROWSER_API_PORT` and
 `VITEST_STORYBOOK_BROWSER_CACHE_DIR`, which the runner sets for each attempt, and
-`VITEST_COVERAGE_SCOPE`, set to the project name. The module is exported from
-`vouchington-tooling/storybook-browser-runner` as `runStorybookBrowserTests(project, { env }, deps)`,
-which resolves with the exit code; every effect (`spawn`, clock, timers, filesystem, streams) is
-injectable through `deps`. Exits 2 on a usage error. The runner is POSIX-only (it signals process
+`VITEST_COVERAGE_SCOPE`, set to the project name. Exits 2 on a usage error. The runner is POSIX-only (it signals process
 groups) and the command exits 1 on Windows. Semantic progress comes from the progress-marker reporter
 (`createVitestStorybookProgressReporter`); without it only the first project result counts as progress.
 A session budget of 5000 ms or less caps the termination
@@ -443,7 +440,6 @@ import {
   validateFixtureContracts,
   writeGeneratedFiles,
 } from 'vouchington-tooling/api-fixtures'
-import { runStorybookBrowserTests } from 'vouchington-tooling/storybook-browser-runner'
 import {
   extractLooseMarkdownTableRows,
   extractMarkdownTables,

@@ -146,11 +146,6 @@
       "import": "./dist/cloc/index.mjs",
       "default": "./dist/cloc/index.mjs"
     },
-    "./storybook-browser-runner": {
-      "types": "./dist/storybook-browser-runner/index.d.mts",
-      "import": "./dist/storybook-browser-runner/index.mjs",
-      "default": "./dist/storybook-browser-runner/index.mjs"
-    },
     "./nuget-central-version": {
       "types": "./dist/nuget-central-version/index.d.mts",
       "import": "./dist/nuget-central-version/index.mjs",

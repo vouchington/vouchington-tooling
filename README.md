@@ -1,18 +1,17 @@
 # vouchington-tooling
 
-Public tooling extracted from the Vouchington product monorepo. Two npm packages, one CLI.
+Public tooling extracted from the Vouchington product monorepo. One npm package with a CLI.
 
-| Package                                                             | What it is                                    |
-| ------------------------------------------------------------------- | --------------------------------------------- |
-| [`vouchington-tooling`](./packages/vouchington-tooling)             | Libraries plus the `vouchington` CLI          |
-| [`eslint-plugin-vouchington`](./packages/eslint-plugin-vouchington) | Non-generic Vouchington ESLint / Oxlint rules |
+| Package                                                 | What it is                           |
+| ------------------------------------------------------- | ------------------------------------ |
+| [`vouchington-tooling`](./packages/vouchington-tooling) | Libraries plus the `vouchington` CLI |
 
-Both packages are published to npm. Releases go through the `Release` workflow (`workflow_dispatch`) using npm trusted publishing (OIDC). Do not publish from a laptop.
+Releases go through the `Release` workflow (`workflow_dispatch`) using npm trusted publishing (OIDC). Do not publish from a laptop.
 
 ## Agent journaling
 
 Agents journal and coordinate through [`agent-blackboard`](https://www.npmjs.com/package/agent-blackboard)
-and the agent-journaling skills. This repository publishes only the two npm packages above.
+and the agent-journaling skills. This repository publishes only the npm package above.
 
 ## GitHub Actions
 
@@ -220,16 +219,6 @@ scoped, such as a "Related issues" section.
 
 Security-sensitive helpers are provider-neutral and fail closed on malformed artifacts. Product policy, credentials, and network transport remain in
 the consuming repository.
-
-### `eslint-plugin-vouchington`
-
-House-style rules shared across Vouchington repositories. Rule routing:
-
-1. **Generic** (any TypeScript/JavaScript repo) → [`eslint-plugin-no-mistakes`](https://github.com/jonathanong/no-mistakes)
-2. **Vouchington convention** with no product nouns → this plugin
-3. **Single-repo product coupling** → stays in the product monorepo
-
-The plugin ships `serial-cursor-drains` and `banned-member-read`. Callers configure module specifiers and members. Product paths stay in the consuming repository.
 
 ## Development
 

@@ -54,7 +54,6 @@
         "src/trivy-policy/index.mts!",
         "src/docker-image-mirror/index.mts!",
         "src/workspace-registry-check/index.mts!",
-        "src/storybook-browser-runner/index.mts!",
         "src/dead-code/index.mts!",
         "src/swift-source-offset/index.mts!",
         "src/swift-resolved-pin-delta/index.mts!",
@@ -67,10 +66,6 @@
         "src/story-coverage/index.mts!",
         "src/relational-storage/index.mts!",
       ],
-      "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "!src/**/*.test-helpers.mts!"],
-    },
-    "packages/eslint-plugin-vouchington": {
-      "entry": ["src/index.mts!"],
       "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "!src/**/*.test-helpers.mts!"],
     },
   },
