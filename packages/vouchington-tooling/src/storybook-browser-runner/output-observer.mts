@@ -1,4 +1,4 @@
-import { latestStorybookProgressSequence } from '../vitest-diagnostics/index.mts'
+import { latestStorybookProgressSequence } from './progress-marker.mts'
 import { StringDecoder } from 'node:string_decoder'
 
 import type { StorybookBrowserBootstrapTelemetry } from './bootstrap-telemetry.mts'

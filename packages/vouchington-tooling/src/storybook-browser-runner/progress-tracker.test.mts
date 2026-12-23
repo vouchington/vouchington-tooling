@@ -1,6 +1,6 @@
+import { formatStorybookProgressMarker } from '@vouchington/vitest/diagnostics'
 import { describe, expect, it } from 'vitest'
 
-import { formatStorybookProgressMarker } from '../vitest-diagnostics/vitest-storybook-progress-reporter.mts'
 import { ProgressTracker } from './progress-tracker.mts'
 
 const PREFIX = '[p]'

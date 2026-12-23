@@ -2,8 +2,8 @@ import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { createFixtureDeadline } from '@vouchington/vitest/fixture-deadline'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createFixtureDeadline } from '../fixture-deadline/index.mts'
 import { copyTrackedWorkingTree } from './tracked-snapshot.mts'
 
 let remaining: ReturnType<typeof createFixtureDeadline>

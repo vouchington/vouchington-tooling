@@ -12,6 +12,7 @@ allowBuilds:
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@vouchington/postgres'
+  - '@vouchington/vitest'
   - '@vouchington/worker-runtime'
   - eslint-plugin-no-mistakes
   - no-mistakes
