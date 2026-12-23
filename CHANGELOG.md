@@ -18,6 +18,9 @@
 
   `@playwright/test` is no longer a peer dependency.
 
+- **Breaking:** the `scc-complexity` subpath is removed. Use the `complexity` rule from `no-mistakes`.
+  Set its limits from McCabe scores: `scc` counts tokens, so its totals differ.
+
 - `setup-node-pnpm` now interprets `install-attempt-timeout-seconds` as time without output or observed byte growth
   (default 15 seconds, previously 80 seconds of elapsed time). All attempts emit info logs.
   The new `typical-install-seconds` input defaults to 20 seconds and controls retry admission

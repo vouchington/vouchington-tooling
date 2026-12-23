@@ -196,7 +196,6 @@ import {
   createProviderReplay,
   loadRecordedResponse,
 } from '@vouchington/server-utils/provider-replay'
-import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { runCiLocal } from 'vouchington-tooling/ci-local'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'
 import { checkPublicSourceLiterals } from 'vouchington-tooling/public-source-literals'
@@ -237,10 +236,9 @@ pnpm run build
 pnpm test
 ```
 
-`pnpm run lint` includes the [jscpd clone-size gate](docs/jscpd.md) and the
-[scc complexity ceiling](docs/scc-complexity.md). Both match the Vouchington product repository:
-any clone of 200 lines or more fails at 85% similarity, and `scc` 3.7.0 fails a counted file
-whose complexity is over 50.
+`pnpm run lint` includes the [jscpd clone-size gate](docs/jscpd.md), which fails any clone of 200
+lines or more at 85% similarity, and the `complexity` rule from `no-mistakes`, configured in
+[`.no-mistakes.yml`](.no-mistakes.yml).
 
 Run the local CLI after a build:
 

@@ -52,7 +52,6 @@ export default defineConfig({
         'packages/*/src/fresh-base/index.mts',
         'packages/*/src/pr-description/index.mts',
         'packages/*/src/**/*-types.mts',
-        'packages/*/src/scc-complexity/repo-cli.mts',
         'packages/*/src/pg-schema-snapshot/types.mts',
       ],
       thresholds: {
