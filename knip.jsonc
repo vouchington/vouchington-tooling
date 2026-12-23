@@ -66,7 +66,6 @@
         "src/markdown/index.mts!",
         "src/post-publication-inventory/index.mts!",
         "src/story-coverage/index.mts!",
-        "src/relational-storage/index.mts!",
       ],
       "project": ["src/**/*.mts!", "!src/**/*.test.mts!", "!src/**/*.test-helpers.mts!"],
     },

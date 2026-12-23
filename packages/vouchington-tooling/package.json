@@ -237,11 +237,6 @@
       "import": "./dist/worker-query-profile/index.mjs",
       "default": "./dist/worker-query-profile/index.mjs"
     },
-    "./relational-storage": {
-      "types": "./dist/relational-storage/index.d.mts",
-      "import": "./dist/relational-storage/index.mjs",
-      "default": "./dist/relational-storage/index.mjs"
-    },
     "./pr-description": {
       "types": "./dist/pr-description/index.d.mts",
       "import": "./dist/pr-description/index.mjs",
