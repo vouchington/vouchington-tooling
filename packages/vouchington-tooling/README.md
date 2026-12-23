@@ -453,10 +453,6 @@ import {
   discoverMarkdownArticles,
 } from 'vouchington-tooling/markdown-article-links'
 import {
-  checkCanonicalChildLinks,
-  readCanonicalMarkdownChildren,
-} from 'vouchington-tooling/markdown-canonical-children'
-import {
   checkAstGrepConfigParity,
   discoverAstGrepConfig,
 } from 'vouchington-tooling/ast-grep-config-parity'
@@ -532,14 +528,6 @@ cannot pass. `listTrackedFiles(root, dir)` replaces the git runner, for example 
 tracked `*.yml` rule under `localRuleDir` and returns `{ ruleFile, entry }[]` for every `ignores:`
 entry that names no tracked file and matches no tracked glob.
 
-`vouchington-tooling/markdown-canonical-children` composes a split Markdown index with the children it
-lists as `- <a id="x"></a>[Title](child.md)` entries. `readCanonicalMarkdownChildren(repoRoot,
-rootFile, rootContent, trackedFiles, contentsByFile, errors)` pushes `::error` strings for missing,
-untracked, out-of-repo, or symlink-escaping children and returns the composed content with
-`sourceAtLine` and `sourceAtOffset` mapping back to the original file and line; children do not
-recurse. `checkCanonicalChildLinks(ctx, { parents })` requires every child linked with a `#fragment`
-in a listed parent to also have a whole-file link. The parent paths are the caller's.
-
 `vouchington-tooling/markdown-article-links` checks rendered article links statically. It bundles no
 markdown parser or renderer: the caller supplies all three callbacks.
 
@@ -574,13 +562,6 @@ directories are never searched. `README.md` is excluded by default, and `exclude
 with the basenames you give it. The result is sorted by name (code-unit order). If nothing is found
 it throws, because a wrong `root` must not pass silently; pass `allowEmpty: true` to get `[]`
 instead. `listTrackedFiles(root)` replaces the git runner, for example in tests.
-
-`checkSccComplexity` keeps its single repository-wide scan when `scopes` is omitted. Consumers
-that need separately ratcheted areas may provide named scopes with positional `includePaths`; SCC
-runs once per scope and reports the scope in each diagnostic. Parse a consumer-owned JSON baseline
-with `parseSccComplexityBaseline` and pass it as `baseline`. Baselines are versioned, record the
-maximum permitted complexity for each `{ scope, file }`, suppress only values at or below that
-ceiling, and reject malformed, duplicate, untracked, stale, or out-of-scope entries.
 
 `shellScriptViolations`/`workflowYamlViolations` flag a `gh api` call whose argument carries an
 unquoted `?` or `&`: an unquoted `&` silently backgrounds the command and truncates the query
@@ -827,9 +808,9 @@ HTTP integration suites (no product fixtures or templates):
 - Process supervision & logs: `startManagedProcess` (takes explicit `logsDir`), `waitForService`,
   `watchForPostReadyExit`, `serviceExitMessage`, `formatExitStatus`, `readRecentLog`, and
   `POST_READY_EXIT_MARKER_PREFIX`.
-- Fetch-safe port allocation: `FETCH_FORBIDDEN_PORTS`, `isFetchForbiddenPort`, `isFetchSafePort`,
-  `allocateReservedPorts`, `reserveLoopbackPorts`, `listenOnFetchSafeEphemeralPort`,
-  `listenOnFetchSafeLoopback`, `readKernelEphemeralPortRange`, and `servicePortBand`.
+- Fetch-safe port reservation: `allocateReservedPorts`, `reserveLoopbackPorts`,
+  `readKernelEphemeralPortRange`, and `servicePortBand`. To bind a server directly, use
+  `@vouchington/utils/fetch-ports`.
 - Streaming HTTP trace proxy & asset concurrency broker: `createTraceProxy`, `buildUpstreamHeaders`,
   `ASSET_CONCURRENCY_PATH`, `createAssetConcurrencyBroker`, and
   `createCrossProcessConcurrencyLimiter`.

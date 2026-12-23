@@ -6,9 +6,10 @@ rules:
     exclude: ['**/*.test.mts', '**/*.test-helpers.mts', '**/fixtures/**', '**/test-helpers/**']
     options:
       max: 30
-      # McCabe scores for the whole file; the scc limit this replaced was 50 in scc's own count.
+      # McCabe scores for the whole file.
       fileMax: 75
-      # Lower a ceiling when the function gets simpler; never raise it.
+      # Both functions walk a syntax tree with one branch per node kind and were over the limit when
+      # the rule was added. Lower a ceiling when the function gets simpler; never raise it.
       exceptions:
         - file: packages/vouchington-tooling/src/post-publication-inventory/readers/sql-template.mts
           symbol: walk

@@ -1,9 +1,8 @@
 import http from 'node:http'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { isFetchSafePort, listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 import { ASSET_CONCURRENCY_PATH, createAssetConcurrencyBroker } from './concurrency-broker.mts'
-import { isFetchSafePort } from './fetch-ports.mts'
-import { listenOnFetchSafeEphemeralPort } from './ports.mts'
 
 export interface TracedRequest {
   method: string

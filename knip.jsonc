@@ -40,7 +40,6 @@
         "src/workflow-secrets-drift/index.mts!",
         "src/cloc/index.mts!",
         "src/markdown-article-links/index.mts!",
-        "src/markdown-canonical-children/index.mts!",
         "src/ast-grep-config-parity/index.mts!",
         "src/trivy-policy/index.mts!",
         "src/docker-image-mirror/index.mts!",

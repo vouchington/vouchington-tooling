@@ -2,6 +2,7 @@ import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
 import http from 'node:http'
 import type { Server } from 'node:net'
+import { FETCH_FORBIDDEN_PORTS, listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   allocateReservedPorts,
@@ -9,11 +10,6 @@ import {
   createAssetConcurrencyBroker,
   createCrossProcessConcurrencyLimiter,
   createTraceProxy,
-  FETCH_FORBIDDEN_PORTS,
-  isFetchForbiddenPort,
-  isFetchSafePort,
-  listenOnFetchSafeEphemeralPort,
-  listenOnFetchSafeLoopback,
   readKernelEphemeralPortRange,
   reserveLoopbackPorts,
   servicePortBand,
@@ -40,12 +36,6 @@ describe('ports helpers', () => {
       readFileSync(new URL('../../scripts/fetch-forbidden-ports.json', import.meta.url), 'utf8'),
     ) as number[]
     expect([...FETCH_FORBIDDEN_PORTS]).toEqual(shipped)
-    expect(isFetchForbiddenPort(4045)).toBe(true)
-    expect(isFetchSafePort(4045)).toBe(false)
-    expect(isFetchSafePort(4046)).toBe(true)
-    expect(isFetchSafePort(0)).toBe(false)
-    expect(isFetchSafePort(70000)).toBe(false)
-    expect(isFetchSafePort(1.5)).toBe(false)
 
     expect(servicePortBand({ first: 32768, last: 60999 })).toEqual({ start: 1024, end: 32767 })
     expect(servicePortBand({ first: 1024, last: 50000 })).toEqual({ start: 50001, end: 65535 })
@@ -121,31 +111,7 @@ describe('ports helpers', () => {
     expect(real[0]!.port < range.first || real[0]!.port > range.last).toBe(true)
   })
 
-  it('retries Fetch-forbidden ephemeral ports and formats loopback origin', async () => {
-    const boundPorts = [4045, 2200]
-    const fakeServer = {
-      address: () => ({ address: '127.0.0.1', family: 'IPv4', port: 4045 }),
-      close: (cb: (err?: Error) => void) => cb(),
-    }
-    const listen = async () => {
-      const next = boundPorts.shift()!
-      fakeServer.address = () => ({ address: '127.0.0.1', family: 'IPv4', port: next })
-    }
-    await expect(
-      listenOnFetchSafeEphemeralPort(fakeServer as unknown as Server, listen),
-    ).resolves.toBe(2200)
-    const close = vi.spyOn(fakeServer, 'close')
-    fakeServer.address = () => ({ address: '127.0.0.1', family: 'IPv4', port: 4045 })
-    await expect(
-      listenOnFetchSafeEphemeralPort(fakeServer as unknown as Server, async () => {}),
-    ).rejects.toThrow('after 100 attempts')
-    expect(close).toHaveBeenCalledTimes(100)
-
-    const realServer = http.createServer((_req, res) => res.end('ok'))
-    cleanups.push(() => closeServer(realServer))
-    const origin = await listenOnFetchSafeLoopback(realServer)
-    expect(origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/u)
-
+  it('skips unusable ports and reports reservation failures', async () => {
     // reserveLoopbackPorts skips Fetch-forbidden & EADDRINUSE ports, handles exhaustion, non-EADDRINUSE errors, missing address, and close errors.
     const makeFakeNetServer = (
       behavior: (port: number) => 'ok' | 'inuse' | 'fatal' | 'no-addr' | 'close-err',
