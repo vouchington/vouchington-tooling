@@ -460,7 +460,6 @@ import {
   checkAstGrepConfigParity,
   discoverAstGrepConfig,
 } from 'vouchington-tooling/ast-grep-config-parity'
-import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { runCiLocal } from 'vouchington-tooling/ci-local'
 import { collectPnpmLicenseReport } from 'vouchington-tooling/dependency-license-policy'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'

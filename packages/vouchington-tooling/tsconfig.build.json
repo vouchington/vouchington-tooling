@@ -7,9 +7,5 @@
     "declaration": true
   },
   "include": ["src/**/*.mts"],
-  "exclude": [
-    "src/**/*.test.mts",
-    "src/scc-complexity/repo-cli.mts",
-    "src/scc-complexity/repo-gate.mts"
-  ]
+  "exclude": ["src/**/*.test.mts"]
 }

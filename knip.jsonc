@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip/schema.json",
   // pr-shepherd: agent CLI, not imported from source.
   "ignoreDependencies": ["pr-shepherd"],
-  // mise installs the pinned scc binary. It is not an npm package.
+  // mise runs the pinned actionlint. It is not an npm package.
   // playwright is installed into the caller workspace by setup-playwright, not a repo dependency.
   "ignoreBinaries": ["mise", "playwright"],
   // Public API of retained subpaths that no code in this repo imports (consumers do, through the
@@ -34,8 +34,6 @@
         "src/api-fixtures/index.mts!",
         "src/config-inventory/index.mts!",
         "src/finite-enum-ripple/index.mts!",
-        "src/scc-complexity/index.mts!",
-        "src/scc-complexity/repo-cli.mts!",
         "src/ci-local/index.mts!",
         "src/dependency-license-policy/index.mts!",
         "src/nuget-central-version/index.mts!",
