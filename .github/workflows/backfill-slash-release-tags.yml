@@ -52,5 +52,4 @@ jobs:
           fi
           bash packages/vouchington-tooling/scripts/gha/backfill-slash-release-tags.sh \
             --package vouchington-tooling \
-            --package eslint-plugin-vouchington \
             "$extra"

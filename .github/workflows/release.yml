@@ -10,7 +10,6 @@ on:
         default: vouchington-tooling
         options:
           - vouchington-tooling
-          - eslint-plugin-vouchington
       bump:
         description: Semver bump type
         type: choice

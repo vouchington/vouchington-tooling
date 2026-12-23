@@ -31,7 +31,6 @@ pnpm run test:coverage
 ## Packages
 
 - `vouchington-tooling` — CLI (`vouchington`) and subpath libraries
-- `eslint-plugin-vouchington` — non-generic Vouchington lint rules
 
 ## Scope
 

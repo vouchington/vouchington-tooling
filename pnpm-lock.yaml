@@ -52,19 +52,6 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.3.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/eslint-plugin-vouchington:
-    dependencies:
-      eslint:
-        specifier: '>=9'
-        version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
-      picomatch:
-        specifier: 4.0.7
-        version: 4.0.7
-    devDependencies:
-      '@types/picomatch':
-        specifier: 4.0.3
-        version: 4.0.3
-
   packages/vouchington-tooling:
     dependencies:
       '@types/mdast':
