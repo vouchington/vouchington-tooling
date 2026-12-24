@@ -26,7 +26,6 @@
         "src/gha-artifacts-cleanup/index.mts!",
         "src/agent-issue-labels/index.mts!",
         "src/host-storage/index.mts!",
-        "src/pg-schema-snapshot/index.mts!",
         "src/integration-test-helpers/index.mts!",
         "src/request-query-profile/index.mts!",
         "src/worker-query-profile/index.mts!",

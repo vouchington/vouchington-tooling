@@ -81,11 +81,6 @@
       "import": "./dist/agent-issue-labels/index.mjs",
       "default": "./dist/agent-issue-labels/index.mjs"
     },
-    "./pg-schema-snapshot": {
-      "types": "./dist/pg-schema-snapshot/index.d.mts",
-      "import": "./dist/pg-schema-snapshot/index.mjs",
-      "default": "./dist/pg-schema-snapshot/index.mjs"
-    },
     "./contract-schema": {
       "types": "./dist/contract-schema/index.d.mts",
       "import": "./dist/contract-schema/index.mjs",
