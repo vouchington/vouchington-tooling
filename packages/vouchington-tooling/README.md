@@ -431,10 +431,6 @@ import {
   createProviderReplay,
   loadRecordedResponse,
 } from '@vouchington/server-utils/provider-replay'
-import {
-  createPostgresReplayContextFromSchema,
-  projectGeneratedArbiterInput,
-} from 'vouchington-tooling/pg-schema-snapshot'
 import { validateResponseContract } from 'vouchington-tooling/contract-schema'
 import {
   buildFixtureSchemaLock,
@@ -657,18 +653,6 @@ can authenticate to the same registries. The workspace and its package store are
 audit finishes, when the process receives SIGINT, SIGTERM, or SIGHUP, and on the next audit if the
 previous process died first, including SIGKILL. Each workspace records its owner's PID so a later
 audit can delete directories whose owner is gone.
-
-### Generated arbiter input
-
-The `pg-schema-snapshot` export also provides `projectGeneratedArbiterInput(conflict)` for
-`PostgresSqlConflict` facts from `no-mistakes@0.83.0` or newer. It projects normalized key and
-partial-predicate column identities, ordered assignment columns, direct non-EXCLUDED references,
-and assignment indirection. Named constraints and unresolved expression keys have undefined
-`keyColumns`; missing or incomplete expression coverage sets `complete` to false. Callers must
-reject incomplete projections and retain their own snapshot-dependent replay verdict. The adapter
-loads no optional parser peer at runtime and implements no replay-safety policy. Its public
-`GeneratedArbiterConflict` contract is structural, so importing snapshot declarations does not
-require the optional peer either.
 
 ## Linking skills
 

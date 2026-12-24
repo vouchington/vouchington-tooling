@@ -39,7 +39,6 @@ export default defineConfig({
         'packages/*/src/gha-runtime-audit/index.mts',
         'packages/*/src/shared-context/index.mts',
         'packages/*/src/gha-artifacts-cleanup/index.mts',
-        'packages/*/src/pg-schema-snapshot/index.mts',
         'packages/*/src/integration-test-helpers/index.mts',
         'packages/*/src/request-query-profile/index.mts',
         'packages/*/src/request-query-profile/types.mts',
@@ -52,7 +51,6 @@ export default defineConfig({
         'packages/*/src/fresh-base/index.mts',
         'packages/*/src/pr-description/index.mts',
         'packages/*/src/**/*-types.mts',
-        'packages/*/src/pg-schema-snapshot/types.mts',
       ],
       thresholds: {
         'packages/vouchington-tooling/src/worker-query-profile/**': {
