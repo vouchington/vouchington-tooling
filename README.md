@@ -165,7 +165,7 @@ vouchington lint-links --offline
 vouchington wait-for-apt-locks
 ```
 
-Machine-wide agent settings now belong to [vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).
+Machine-wide agent settings now belong to [jongleberry/machines](https://github.com/jongleberry/machines/blob/main/docs/agent-config.md).
 Use its `configure-agents.sh` and `diagnose-agents.sh`; see [the migration note](docs/agent-config.md).
 
 ## Packages

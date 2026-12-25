@@ -1,7 +1,7 @@
 # Agent configuration ownership
 
 Machine-wide Claude, Codex, Grok, and Cursor settings belong to
-[vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).
+[jongleberry/machines](https://github.com/jongleberry/machines/blob/main/docs/agent-config.md).
 Run its `./configure-agents.sh --dry-run` before `./configure-agents.sh` to update local
 configuration, and `./diagnose-agents.sh` to diagnose sandbox or configuration problems.
 
