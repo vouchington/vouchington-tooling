@@ -91,8 +91,8 @@ importers:
         specifier: ^4.0.3
         version: 4.0.3
       '@vouchington/postgres':
-        specifier: 0.10.1
-        version: 0.10.1
+        specifier: 0.11.0
+        version: 0.11.0
       '@vouchington/vitest':
         specifier: ^0.1.0
         version: 0.1.0(vitest@5.1.2)
@@ -1226,8 +1226,8 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@vouchington/postgres@0.10.1':
-    resolution: {integrity: sha512-8iQQ0Ixq1JRCkvh3ACTFh9Z3S0RL5agubhvYTR1rgEZP3bPNIK4K4p3TYeqsbyjcqUfL5TXOPsCxYyEPUcoI1g==}
+  '@vouchington/postgres@0.11.0':
+    resolution: {integrity: sha512-t9x6NrZpO0U8M7HTnf0RQJbDmb5ytrsmR/ioUZJIZCc7szRwPCBYGrkcLxPyirFxMhrs7Sbm++97SLu5t981TQ==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/utils@0.16.0':
@@ -3131,7 +3131,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@vouchington/postgres@0.10.1':
+  '@vouchington/postgres@0.11.0':
     dependencies:
       '@libpg-query/parser': 18.0.0
       pg: 8.23.1
