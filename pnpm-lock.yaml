@@ -97,8 +97,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0(vitest@5.1.2)
       '@vouchington/worker-runtime':
-        specifier: 0.3.2
-        version: 0.3.2(glide-mq@0.20.0)(vitest@5.1.2)
+        specifier: 0.4.0
+        version: 0.4.0(glide-mq@0.20.0)(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0
@@ -1240,8 +1240,8 @@ packages:
     peerDependencies:
       vitest: ^5.0.0
 
-  '@vouchington/worker-runtime@0.3.2':
-    resolution: {integrity: sha512-wJ7gFDNW6b7RD/JcDewmsz3Bq+EIKX8ATMBewEUl6R+nbv28FqbRQ4zKO70aralG/Y/LJcwjw75RZdXkLu8e7g==}
+  '@vouchington/worker-runtime@0.4.0':
+    resolution: {integrity: sha512-TX9W4KTe6Ft88+z5rhocjpwOnOJykzn6pEP7s1c1wwnaAM4bHVQyGkSPN1xK5W5YEiEiD9EzevkX8nH8CqCdjA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@aws-sdk/client-sqs': '>=3.1154.0 <4'
@@ -3147,8 +3147,9 @@ snapshots:
     dependencies:
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@vouchington/worker-runtime@0.3.2(glide-mq@0.20.0)(vitest@5.1.2)':
+  '@vouchington/worker-runtime@0.4.0(glide-mq@0.20.0)(vitest@5.1.2)':
     dependencies:
+      '@vouchington/utils': 0.16.0
       glide-mq: 0.20.0
     optionalDependencies:
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
