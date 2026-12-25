@@ -410,7 +410,7 @@ gone.
 ## Library
 
 ```ts
-import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
+import { initSqlAst, parseSql } from 'vouchington-tooling/sql-ast'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
   buildSharedContext,
@@ -607,20 +607,6 @@ directory, source extensions, component extensions, a marker regular expression,
 pattern, path aliases, and an optional exclusions map. An empty map is the zero-exclusion
 ratchet: any exclusion entry, even one that matches no component, makes `ok` false. Namespace imports of the component directory fail
 the check because coverage cannot see which export was used. It requires the optional `no-mistakes` peer.
-
-## SQL index shapes
-
-`vouchington-tooling/sql-ast` exports asynchronous `extractIndexShapes(sql)`. Await its result;
-it lazily loads the optional `no-mistakes` peer and requires version 0.81.0 or newer when
-called with nonblank SQL. Other SQL exports do not require this peer. It does not need
-`initSqlAst()`. It returns
-`{ idxname, table, shapeKey }` for each named top-level `CREATE INDEX`. Consumers can group
-identical keys to detect collisions. Keys use upstream structural identity, including effective
-sort/null ordering, quoted relation identity, expressions, predicates, operator classes, and
-`INCLUDE` columns. Key serialization is opaque and must not be persisted across versions.
-Any parse diagnostic rejects the whole input. Anonymous indexes and indexes inside `DO` blocks
-are omitted. Consumer call sites must change from synchronous calls to `await` when adopting
-this release.
 
 ## Publication writer inventory facts
 
