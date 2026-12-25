@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createArtifactClassifier, parseArtifactPatternsJson } from './index.mts'
+import { createArtifactClassifier, parseArtifactPatternsJson } from './classify.mts'
 
 const classifier = createArtifactClassifier({
   keepPatterns: ['plan-*', 'static-*'],

@@ -182,7 +182,6 @@ import {
   installFakeGit,
   runNamedChecks,
 } from 'vouchington-tooling/shared-context'
-import { createArtifactClassifier, runCleanup } from 'vouchington-tooling/gha-artifacts-cleanup'
 import { ensureLabels, labelsFromPaths, runBatchCli } from 'vouchington-tooling/agent-issue-labels'
 // Batch issue preflight (read-only): `await runBatchCli({ allowedRepos: ['owner/name'] })` runs
 // `preflight --session-dir <dir> --repo owner/name` against <dir>/manifest.json, writes

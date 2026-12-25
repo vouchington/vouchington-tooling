@@ -38,7 +38,6 @@ export default defineConfig({
         'packages/*/src/sql-ast/index.mts',
         'packages/*/src/gha-runtime-audit/index.mts',
         'packages/*/src/shared-context/index.mts',
-        'packages/*/src/gha-artifacts-cleanup/index.mts',
         'packages/*/src/integration-test-helpers/index.mts',
         'packages/*/src/request-query-profile/index.mts',
         'packages/*/src/request-query-profile/types.mts',

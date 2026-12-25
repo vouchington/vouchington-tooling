@@ -25,7 +25,7 @@ export interface CleanupDeps {
   deleteArtifact: typeof deleteArtifact
 }
 
-export const defaultDeps: CleanupDeps = {
+const defaultDeps: CleanupDeps = {
   listRunArtifacts,
   listArtifactsPage,
   getRunConclusion,

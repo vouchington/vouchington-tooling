@@ -417,7 +417,6 @@ import {
   installFakeGit,
   runNamedChecks,
 } from 'vouchington-tooling/shared-context'
-import { createArtifactClassifier, runCleanup } from 'vouchington-tooling/gha-artifacts-cleanup'
 import { ensureLabels, labelsFromPaths, runBatchCli } from 'vouchington-tooling/agent-issue-labels'
 // Batch issue preflight (read-only): `await runBatchCli({ allowedRepos: ['owner/name'] })` runs
 // `preflight --session-dir <dir> --repo owner/name` against <dir>/manifest.json, writes
@@ -437,13 +436,6 @@ import {
   validateFixtureContracts,
   writeGeneratedFiles,
 } from 'vouchington-tooling/api-fixtures'
-import {
-  extractLooseMarkdownTableRows,
-  extractMarkdownTables,
-  markdownSectionBetweenHeadings,
-  parseGfmMarkdown,
-  parseMarkdownTables,
-} from 'vouchington-tooling/markdown'
 import {
   checkMarkdownArticleLinks,
   discoverMarkdownArticles,
@@ -567,64 +559,6 @@ scalars before scanning, so a hazard hidden by YAML's own quote-stripping is sti
 throws on a `run:` value that is a YAML alias or a multiline PLAIN scalar, shapes it cannot yet
 scan safely. Both functions scan already-in-scope source text — deciding which files count as a
 shell script or a workflow/action YAML file is left to the caller.
-
-`vouchington-tooling/markdown` parses GFM into standard mdast/unist nodes, provides pre-order
-walking and typed searches, normalizes node text, and extracts positioned tables or heading-bounded
-source sections. `parseMarkdownTables` preserves its compact `{ cells, line }[][]` compatibility
-shape, including short table delimiters. `extractLooseMarkdownTableRows` is intentionally literal
-recovery for malformed pipe rows; callers supply table positions to exclude and retain ownership of
-their policy interpretation.
-
-`parseMarkdownSections` returns visible root H2 sections, their exact original `content`,
-`startOffset`/`endOffset` source ranges, heading line, and `hasVisibleContent`. Heading text is
-normalized by collapsing whitespace and removing Markdown formatting/comments and collapsed text; matching remains
-case-sensitive. Source offsets are JavaScript string offsets, so `source.slice(startOffset,
-endOffset)` preserves Unicode and CRLF exactly. Sections end at the next visible root H2 or EOF;
-fenced examples, quoted headings, and headings inside `<details>` do not create boundaries.
-
-```ts
-import { parseMarkdownSections, validateMarkdownSections } from 'vouchington-tooling/markdown'
-
-const document = parseMarkdownSections(body)
-const diagnostics = validateMarkdownSections(document, {
-  requiredHeadings: ['Summary', 'Impact'],
-})
-const relatedIssues = document.sections.find((section) => section.heading === 'Related issues')
-```
-
-The caller owns required headings. Validation returns diagnostics with `code`, `message`, and
-optional `heading`/`line`, for `missing-heading`, `duplicate-heading`, `empty-section`, or
-`malformed-details`. Nonempty visible paragraphs, lists, and populated table bodies satisfy the
-content check; comments, fenced/indented code, images, disclosure labels, and collapsed-only content
-do not. The parser tracks balanced nested details/summary tags in GFM HTML nodes, accepting optional
-summaries and quoted attributes; it is not a general HTML validator or sanitizer. It never rewrites
-the input or infers semantic relevance, cost, schema conformance, or failure causes. The existing
-`markdownSectionBetweenHeadings` API retains its original boundary behavior.
-
-`hasUncheckedMarkdownTask` reports parsed unchecked GFM task items, ignoring code and non-task text.
-`markdownLiteralSpans` returns source-backed `{ kind, position, value }` facts for fenced or indented
-code, inline code, and raw HTML. `markdownHtmlFacts` distinguishes inline HTML from block HTML and
-labels CommonMark block types 1–7; `markdownHtmlBlocks` selects block types 1, 6, and 7, retaining
-the parser's source bounds, including type 1 blocks through their matching closer or end of input.
-Positions use 1-indexed line/column coordinates and JavaScript string offsets, including CRLF and
-Unicode source text. These APIs return facts rather than mdast nodes so callers can apply their own
-content policy without binding it to parser internals.
-
-```ts
-import {
-  hasUncheckedMarkdownTask,
-  markdownHtmlBlocks,
-  markdownLiteralSpans,
-} from 'vouchington-tooling/markdown'
-
-const hasOpenTask = hasUncheckedMarkdownTask(body)
-const literalSpans = markdownLiteralSpans(body)
-const blockHtml = markdownHtmlBlocks(body)
-```
-
-`markdownHtmlBlocks` reports CommonMark types 1, 6, and 7; inline tags do not appear in that result.
-Use `markdownHtmlFacts` when inline/block classification and other CommonMark HTML block types are
-also needed.
 
 Machine-wide agent configuration now belongs to [jongleberry/machines](https://github.com/jongleberry/machines/blob/main/docs/agent-config.md).
 Use its `configure-agents.sh` and `diagnose-agents.sh`; project hooks and MCP configuration remain in their checkouts.
