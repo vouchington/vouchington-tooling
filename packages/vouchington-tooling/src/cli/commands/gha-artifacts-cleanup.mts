@@ -2,10 +2,9 @@ import { readFileSync } from 'node:fs'
 import {
   createArtifactClassifier,
   parseArtifactPatternsJson,
-  runCleanup,
-  sweepCleanup,
-  type DeletionSummary,
-} from '../../gha-artifacts-cleanup/index.mts'
+} from '../../gha-artifacts-cleanup/classify.mts'
+import { runCleanup, sweepCleanup } from '../../gha-artifacts-cleanup/commands.mts'
+import type { DeletionSummary } from '../../gha-artifacts-cleanup/plan.mts'
 import type { ParsedGhaArtifactsCleanup } from '../parse-gha-artifacts-cleanup.mts'
 
 function usage(): string {

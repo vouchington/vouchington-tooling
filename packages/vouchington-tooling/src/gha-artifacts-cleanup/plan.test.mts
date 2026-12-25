@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createArtifactClassifier } from './index.mts'
+import { createArtifactClassifier } from './classify.mts'
 import {
   isSweepCandidate,
   nextPagingState,

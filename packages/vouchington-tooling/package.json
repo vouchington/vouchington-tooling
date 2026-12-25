@@ -71,11 +71,6 @@
       "import": "./dist/shared-context/index.mjs",
       "default": "./dist/shared-context/index.mjs"
     },
-    "./gha-artifacts-cleanup": {
-      "types": "./dist/gha-artifacts-cleanup/index.d.mts",
-      "import": "./dist/gha-artifacts-cleanup/index.mjs",
-      "default": "./dist/gha-artifacts-cleanup/index.mjs"
-    },
     "./agent-issue-labels": {
       "types": "./dist/agent-issue-labels/index.d.mts",
       "import": "./dist/agent-issue-labels/index.mjs",
@@ -90,11 +85,6 @@
       "types": "./dist/api-fixtures/index.d.mts",
       "import": "./dist/api-fixtures/index.mjs",
       "default": "./dist/api-fixtures/index.mjs"
-    },
-    "./markdown": {
-      "types": "./dist/markdown/index.d.mts",
-      "import": "./dist/markdown/index.mjs",
-      "default": "./dist/markdown/index.mjs"
     },
     "./ast-grep-config-parity": {
       "types": "./dist/ast-grep-config-parity/index.d.mts",
@@ -198,7 +188,6 @@
   },
   "dependencies": {
     "@types/mdast": "4.0.4",
-    "@types/unist": "3.0.3",
     "@typescript-eslint/parser": "^8.76.0",
     "@vouchington/utils": "^0.16.0",
     "csv-parse": "7.0.3",
