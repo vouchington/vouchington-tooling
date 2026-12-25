@@ -1,13 +1,10 @@
 import type { SharedContext } from '../shared-context/index.mts'
 import { checkDockerWorkspaceUserDocument } from './docker-workspace-user.mts'
 import { checkNoPullRequestTargetDocument } from './pull-request-target.mts'
-import { ghaFileKind, loadWorkflowDocument } from './shared.mts'
+import { ghaFileKind, loadWorkflowDocument, type GhaWorkspacePolicyOptions } from './shared.mts'
 import { checkNoSparseCheckoutDocument } from './sparse-checkout.mts'
 
-export interface GhaWorkspacePolicyOptions {
-  workflowDirectories?: readonly string[]
-  actionDirectories?: readonly string[]
-}
+export type { GhaWorkspacePolicyOptions } from './shared.mts'
 
 export async function checkGhaWorkspacePolicy(
   ctx: SharedContext,

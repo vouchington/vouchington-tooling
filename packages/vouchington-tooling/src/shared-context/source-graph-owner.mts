@@ -1,6 +1,7 @@
 import type { TypeScriptModuleFacts } from 'no-mistakes'
 import { relativeFile, resolveSourcePath, type SourceGraphPaths } from './source-graph-resolve.mts'
-import type { SourceExportOwner } from './source-graph.mts'
+
+export type SourceExportOwner = { file: string; exportName: string }
 
 export function createExportOwnerResolver(
   paths: SourceGraphPaths,

@@ -1,4 +1,4 @@
-import type { ShellTokenizeOptions, ShellWord } from './shell-tokenizer.mts'
+import type { ShellTokenizeOptions, ShellWord } from './shell-tokenizer-types.mts'
 import { isRedirectionFd, shellRedirectionOperatorAt } from './shell-redirections.mts'
 
 type SeparatorState = {

@@ -4,7 +4,11 @@ import { join } from 'node:path'
 import { parse as load } from 'yaml'
 
 import type { SharedContext } from '../shared-context/index.mts'
-import type { GhaWorkspacePolicyOptions } from './index.mts'
+
+export interface GhaWorkspacePolicyOptions {
+  workflowDirectories?: readonly string[]
+  actionDirectories?: readonly string[]
+}
 
 export type GhaFileKind = 'workflow' | 'action'
 
