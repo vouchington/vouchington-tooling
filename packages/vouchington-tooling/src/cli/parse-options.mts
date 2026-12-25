@@ -1,4 +1,4 @@
-import type { ParsedCli } from './parse.mts'
+import type { ParsedCli } from './parsed-cli.mts'
 import { parseOptions } from './parse-direct-options.mts'
 
 export { parseLinkSkill } from './parse-direct-options.mts'

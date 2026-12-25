@@ -4,7 +4,7 @@ import type {
   TypeScriptModulesReport,
 } from 'no-mistakes'
 import { resolve } from 'node:path'
-import { createExportOwnerResolver } from './source-graph-owner.mts'
+import { createExportOwnerResolver, type SourceExportOwner } from './source-graph-owner.mts'
 import { relativeFile, resolveSourcePath, type SourceGraphPaths } from './source-graph-resolve.mts'
 
 export type SourceModuleGraphOptions = {
@@ -16,8 +16,6 @@ export type SourceModuleGraphOptions = {
   /** Caps the supplied file inventory and every traversal. */
   maxFiles?: number
 }
-
-export type SourceExportOwner = { file: string; exportName: string }
 
 export type SourceModuleGraph = {
   resolveSource(fromFile: string, specifier: string): string | null

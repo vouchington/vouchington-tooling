@@ -1,4 +1,4 @@
-import type { ScriptCommand } from './parse.mts'
+import type { ScriptCommand } from './parsed-cli.mts'
 
 export const SCRIPT_PATHS: Record<ScriptCommand, { command: string; path: string }> = {
   'gha-output': { command: 'bash', path: 'scripts/gha/write-github-multiline-output.sh' },

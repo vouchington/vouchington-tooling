@@ -1,4 +1,4 @@
-import type { ParsedCli } from './parse.mts'
+import type { ParsedCli } from './parsed-cli.mts'
 
 type PolicyCli = Extract<
   ParsedCli,
