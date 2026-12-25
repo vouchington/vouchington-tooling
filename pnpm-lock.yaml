@@ -21,8 +21,8 @@ importers:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-plugin-no-mistakes:
-        specifier: ^0.117.0
-        version: 0.117.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.1.2)
+        specifier: ^0.118.0
+        version: 0.118.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.1.2)
       jscpd:
         specifier: 5.4.4
         version: 5.4.4
@@ -1384,8 +1384,8 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-plugin-no-mistakes@0.117.0:
-    resolution: {integrity: sha512-RUNsT6vqcJGqLUrsQC30GKccmVdQDgfpkmevFAQYzlU+hqSh/NLm2nI9mKfGg8AQ+a0KAYYFs3SIbhqgbP3BDQ==}
+  eslint-plugin-no-mistakes@0.118.0:
+    resolution: {integrity: sha512-BIxAg+YyeRxhkPWnGP1GA6RMpq1qfdpQra0fBWx/kGdZjzg7oOSuVQfmXpnbAH5I7MXyp7pZiFcBncmZoIsumA==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@typescript-eslint/parser': '>=8'
@@ -3285,7 +3285,7 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-no-mistakes@0.117.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.1.2):
+  eslint-plugin-no-mistakes@0.118.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.1.2):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
