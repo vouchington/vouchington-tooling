@@ -45,10 +45,6 @@ for `no-mistakes` test planning; keep generic rules upstream.
 
 Delete a subpath export, CLI command, script or action once no `vouchington*` repo uses it.
 
-## Pull requests
-
-Use `pr-shepherd` (not `gh pr checks`) to iterate pull requests.
-
 ## Agent journaling
 
 Journal and coordinate through `agent-blackboard` and the agent-journaling skills. Follow the

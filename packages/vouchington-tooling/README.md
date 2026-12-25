@@ -626,7 +626,7 @@ const blockHtml = markdownHtmlBlocks(body)
 Use `markdownHtmlFacts` when inline/block classification and other CommonMark HTML block types are
 also needed.
 
-Machine-wide agent configuration now belongs to [vouchington-machines](https://github.com/vouchington/vouchington-machines/blob/main/docs/agent-config.md).
+Machine-wide agent configuration now belongs to [jongleberry/machines](https://github.com/jongleberry/machines/blob/main/docs/agent-config.md).
 Use its `configure-agents.sh` and `diagnose-agents.sh`; project hooks and MCP configuration remain in their checkouts.
 
 `checkWorkspaceGatesPolicy` rejects tracked test assertions that hard-code the exact version of a
