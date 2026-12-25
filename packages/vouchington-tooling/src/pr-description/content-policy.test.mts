@@ -30,6 +30,13 @@ describe('extractRelatedIssuesReferenceText', () => {
     expect(extractRelatedIssuesReferenceText('No heading here')).toBe('')
   })
 
+  it('ignores a lookalike tag and reuses a stateful heading across calls', () => {
+    const heading = /^Links$/g
+    const body = '<div>\n<detailſ>\n</div>\n\n## Links\n\nRefs #10'
+    expect(extractRelatedIssuesReferenceText(body, heading)).toContain('Refs #10')
+    expect(extractRelatedIssuesReferenceText(body, heading)).toContain('Refs #10')
+  })
+
   it('reads a caller-supplied related-issues heading', () => {
     expect(extractRelatedIssuesReferenceText('## Links\n\n- Refs #5\n', /^Links$/)).toContain(
       'Refs #5',

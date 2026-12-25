@@ -9,7 +9,7 @@ const DEFAULT_RELATED_ISSUES_HEADING = /^Related\s+issues$/i
 function disclosureDepth(html: string, depth: number): number {
   const tokens = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z][a-z\d:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>/giu
   for (const [token] of html.matchAll(tokens)) {
-    if (!/^<\/?details(?=[^a-z\d:-])/iu.test(token) || /\/\s*>$/u.test(token)) continue
+    if (!/^<\/?details(?=[\s/>])/u.test(token.toLowerCase()) || /\/\s*>$/u.test(token)) continue
     depth = token.startsWith('</') ? Math.max(0, depth - 1) : depth + 1
   }
   return depth
@@ -19,6 +19,7 @@ function disclosureDepth(html: string, depth: number): number {
 function relatedIssuesSection(body: string, heading: RegExp): string {
   let depth = 0
   let start: number | undefined
+  const matcher = new RegExp(heading)
 
   function visit(node: RootContent, collect: boolean): string {
     if (node.type === 'html') depth = disclosureDepth(node.value, depth)
@@ -33,7 +34,7 @@ function relatedIssuesSection(body: string, heading: RegExp): string {
     const text = visit(node, visible).replace(/\s+/gu, ' ').trim()
     if (!text) continue
     if (start !== undefined) return body.slice(start, node.position!.start.offset!)
-    if (heading.test(text)) start = node.position!.end.offset!
+    if (matcher.test(text)) start = node.position!.end.offset!
   }
   return start === undefined ? '' : body.slice(start)
 }
