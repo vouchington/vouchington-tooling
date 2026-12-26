@@ -1,4 +1,4 @@
-import ts from '../../contract-schema/typescript-api.mts'
+import ts from '@typescript/typescript6'
 import {
   identifierName,
   unparenthesized,

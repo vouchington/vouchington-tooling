@@ -43,7 +43,6 @@ export default defineConfig({
         'packages/*/src/request-query-profile/types.mts',
         'packages/*/src/contract-schema/index.mts',
         'packages/*/src/contract-schema/types.mts',
-        'packages/*/src/contract-schema/typescript-api.mts',
         'packages/*/src/api-fixtures/index.mts',
         'packages/*/src/gh-cli/index.mts',
         'packages/*/src/agent-issue-labels/index.mts',
