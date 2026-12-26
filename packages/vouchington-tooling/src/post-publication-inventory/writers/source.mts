@@ -1,4 +1,4 @@
-import ts from '../../contract-schema/typescript-api.mts'
+import ts from '@typescript/typescript6'
 import type { PostPublicationWriterSourceOptions } from './types.mts'
 const DML = /\b(?:INSERT\s+INTO|UPDATE(?:\s+ONLY)?|DELETE\s+FROM)\b/i
 const DML_PREFIX = /\b(?:INSERT\s+INTO|UPDATE(?:\s+ONLY)?|DELETE\s+FROM)\s*$/i
