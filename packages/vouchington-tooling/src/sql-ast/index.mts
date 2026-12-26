@@ -1,9 +1,1 @@
-export { extractCreateTableMetadata } from './create-table.mts'
-export type {
-  SqlCreateTableColumn,
-  SqlCreateTableColumnConstraint,
-  SqlCreateTableMetadata,
-} from './create-table.mts'
-export { extractIndexShapes } from './index-shapes.mts'
-export { lineOfUtf8ByteOffset } from './line-of-offset.mts'
 export { initSqlAst, MissingSqlAstParserError, parseSql } from './parser.mts'

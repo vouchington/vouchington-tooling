@@ -175,7 +175,7 @@ Use its `configure-agents.sh` and `diagnose-agents.sh`; see [the migration note]
 Subpath imports keep consumers off modules they do not need. Heavy parsers are optional:
 
 ```ts
-import { initSqlAst, extractCreateTableMetadata } from 'vouchington-tooling/sql-ast'
+import { initSqlAst, parseSql } from 'vouchington-tooling/sql-ast'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
   buildSharedContext,

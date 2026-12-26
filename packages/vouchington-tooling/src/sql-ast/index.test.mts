@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { initSqlAst, lineOfUtf8ByteOffset } from './index.mts'
+import { initSqlAst } from './index.mts'
 
 describe('sql-ast', () => {
   beforeAll(async () => {
@@ -8,19 +8,6 @@ describe('sql-ast', () => {
 
   it('is idempotent when initSqlAst is called twice', async () => {
     await expect(initSqlAst()).resolves.toBeUndefined()
-  })
-
-  it('computes utf-8 line numbers from parser byte offsets', () => {
-    const content = 'line one\nline two →\nline three'
-    expect(lineOfUtf8ByteOffset(content, 0)).toBe(1)
-    expect(lineOfUtf8ByteOffset(Buffer.from(content, 'utf8'), content.indexOf('two'))).toBe(2)
-  })
-
-  it('throws when the byte offset is past the end of the content buffer', () => {
-    const content = 'CREATE TABLE public."Overflow" (\n  note text -- arrow →\n);'
-    expect(() => lineOfUtf8ByteOffset(content, Buffer.from(content, 'utf8').length + 1)).toThrow(
-      RangeError,
-    )
   })
 })
 
