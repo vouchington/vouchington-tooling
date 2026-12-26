@@ -22,6 +22,7 @@ export interface Step {
   env?: Record<string, string>
   with?: Record<string, unknown>
   if?: string
+  'continue-on-error'?: boolean
   'timeout-minutes'?: number
 }
 

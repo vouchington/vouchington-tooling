@@ -248,11 +248,30 @@ describe('gitleaks git reusable workflow', () => {
     expect(steps[0]?.with?.['persist-credentials']).toBe(false)
     expect(step('Determine Gitleaks scan range').env?.GH_TOKEN).toBe('${{ github.token }}')
     expect(step('Determine Gitleaks scan range')['timeout-minutes']).toBe(5)
-    expect(tooling?.['timeout-minutes']).toBe(2)
     expect(workflow.jobs.gitleaks['timeout-minutes']).toBe(12)
     const stepTotal = steps.reduce((sum, candidate) => sum + (candidate['timeout-minutes'] ?? 0), 0)
     expect(workflow.jobs.gitleaks['timeout-minutes']).toBeLessThan(stepTotal)
   }, 30_000)
+
+  it('retries every checkout once with the same inputs', () => {
+    const checkouts = steps.filter((candidate) => candidate.uses?.startsWith('actions/checkout@'))
+    const retries = checkouts.filter((candidate) => candidate.if)
+    const firstAttempts = checkouts.filter((candidate) => !candidate.if)
+    expect(firstAttempts).toHaveLength(2)
+    expect(retries).toHaveLength(firstAttempts.length)
+    for (const first of firstAttempts) {
+      const retry = steps[steps.indexOf(first) + 1]
+      expect(first.id).toBeTruthy()
+      expect(first['continue-on-error']).toBe(true)
+      expect(first['timeout-minutes']).toBe(1)
+      expect(retry?.if).toBe(`\${{ steps.${first.id}.outcome != 'success' }}`)
+      expect(retry?.uses).toBe(first.uses)
+      expect(retry?.with).toEqual(first.with)
+      expect(retry?.['timeout-minutes']).toBe(2)
+      // A checkout that fails twice must fail the job, or the scan is silently skipped.
+      expect(retry?.['continue-on-error']).toBeUndefined()
+    }
+  })
 
   it('scans the pull request merge base, the merge group range, or all history', () => {
     const pullRequest = runRange({

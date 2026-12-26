@@ -37,13 +37,39 @@ jobs:
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # A checkout's git fetch sometimes hangs, so each one gets one retry. The first attempt stops
+      # after 1 minute; the retry keeps 2 minutes for a checkout that is slow rather than hung.
+      - name: Checkout
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
+          persist-credentials: false
+
+      - name: Retry checkout
+        if: ${{ steps.checkout.outcome != 'success' }}
         timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
           persist-credentials: false
 
       - name: Checkout tooling scripts
+        id: checkout_tooling
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .vouchington-tooling-checkout
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Retry checkout tooling scripts
+        if: ${{ steps.checkout_tooling.outcome != 'success' }}
         timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
