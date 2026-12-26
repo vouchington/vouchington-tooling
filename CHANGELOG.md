@@ -36,3 +36,6 @@
   The new `typical-install-seconds` input defaults to 20 seconds and controls retry admission
   independently. Backoff and cleanup allowances drop from 5 and 10 seconds to 1 second each.
   The shared deadline is unchanged.
+
+- The reusable `gitleaks` workflow retries each of its two checkouts once. The first attempt stops after
+  1 minute, so a hung `git fetch` no longer fails the scan on its own.
