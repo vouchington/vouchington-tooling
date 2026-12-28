@@ -188,7 +188,7 @@
   },
   "dependencies": {
     "@types/mdast": "4.0.4",
-    "@typescript-eslint/parser": "^8.76.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "@vouchington/utils": "^0.16.0",
     "csv-parse": "7.0.3",
     "picomatch": "4.0.7",
