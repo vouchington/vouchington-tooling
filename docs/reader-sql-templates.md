@@ -1,20 +1,8 @@
 # Publication reader SQL templates
 
-`vouchington-tooling/post-publication-inventory` exports
-`extractStaticSqlTemplateQuasis(content, options): string[]` and `ReaderSqlTemplateOptions`.
-This collects source facts. The caller owns tracked files, reader scopes, table names,
-eligibility checks, inventory validation, and diagnostics.
-
-```ts
-import { extractStaticSqlTemplateQuasis } from 'vouchington-tooling/post-publication-inventory'
-
-const fragments = extractStaticSqlTemplateQuasis(content, {
-  templateTag: 'queryText',
-  appendMethod: 'extend',
-  executorImports: new Map([['fixture-db', new Set(['fetchRows', 'execute'])]]),
-  placeholderPrefix: 'parameter_',
-})
-```
+`vouchington-tooling/post-publication-inventory` exports `ReaderSqlTemplateOptions`.
+The public view check uses these options internally to collect SQL fragments.
+The caller supplies the reader scopes, table names and column names.
 
 All identifiers are caller-supplied. Named runtime executor imports, including aliases,
 are recognized only from configured modules. Type-only imports and type-only named

@@ -10,16 +10,12 @@ import {
 } from './source-helpers.mts'
 import { collectEligibleImports } from './source-sql.mts'
 import { terminalSqlExecutorBindings } from './source-executors.mts'
-import { walkWithAncestors, isSetHasCall, containsNode } from './public-boundary-ast.mts'
 import type { ReaderSourceAnalysisOptions } from './source-options.mts'
 const options: ReaderSourceAnalysisOptions = {
   canonicalImports: new Map([
     ['buildFilter', new Set(['@fixture/builders'])],
     ['buildAccess', new Set(['./access.mts'])],
     ['buildPublicFilter', new Set(['@fixture/builders'])],
-    ['collectVisibleIds', new Set(['@fixture/boundary'])],
-    ['loadDescendants', new Set(['@fixture/descendants'])],
-    ['loadVisibleDescendants', new Set(['./visible-ids.mts'])],
   ]),
   sql: {
     templateTag: 'sql',
@@ -29,8 +25,6 @@ const options: ReaderSourceAnalysisOptions = {
       ['@fixture/database', new Set(['read', 'write', 'query', 'readStream', 'explainAnalyze'])],
     ]),
   },
-  ignoredCall: 'ignore',
-  candidateIdProperty: 'id',
 }
 
 describe('relocated private AST boundaries', () => {
@@ -66,7 +60,6 @@ describe('relocated private AST boundaries', () => {
       appendReceiverName(node)
       isSqlStatementInitializer(node, options)
       isTerminalSqlCall(node, new Set(['execute']))
-      isSetHasCall(node)
       if (node.type === 'CallExpression') calls++
     }
     expect(calls).toBe(5)
@@ -80,8 +73,5 @@ describe('relocated private AST boundaries', () => {
       visited++
     })
     expect(visited).toBe(0)
-    walkWithAncestors(ast, [], (node) => {
-      expect(containsNode(ast, node)).toBe(true)
-    })
   })
 })

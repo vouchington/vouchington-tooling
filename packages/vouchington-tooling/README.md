@@ -629,17 +629,11 @@ not recognize `DELETE FROM ONLY`.
 
 ## Publication reader source facts
 
-The same subpath exports `sourceImportsAndComposesAny`, `sourceImportsAndUsesBoundaryAny`, and
-`sourceFiltersWithPublicBoundary`. Each accepts source text, selected imported symbols, and
-`ReaderSourceAnalysisOptions`. Configure allowed modules per imported symbol, SQL tag and executor
-imports through the existing `ReaderSqlTemplateOptions`, the ignored-call identifier, and the
-candidate ID property. Missing import configuration admits no module.
-
-These functions preserve the existing lexical source heuristics: named import aliases, local
-builder bindings, reassignment rejection, append/push consumption, returned boundary results,
-and collection filtering with the selected ID set. They do not prove runtime execution, general
-call graphs, or type identity. Malformed source throws through the ESTree parser. Inventory
-selection, classifications, exceptions, and diagnostics remain consumer policy.
+The same subpath exports `sourceImportsAndComposesAny`. Configure allowed modules per symbol
+and SQL tag and executor imports through `ReaderSourceAnalysisOptions`. Missing import configuration
+admits no module. The check follows named import aliases, local bindings, returns, and append or
+push calls. It rejects reassigned bindings. Malformed source throws through the ESTree parser.
+Inventory selection, classifications, exceptions, and diagnostics remain consumer policy.
 
 `composesPublicEligibilityView(source, options)` checks live SQL fragments with
 `ReaderPublicViewOptions`: SQL extraction settings, source and eligibility relation names, and
