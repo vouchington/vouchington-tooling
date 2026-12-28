@@ -30,8 +30,8 @@ importers:
         specifier: ^6.56.2
         version: 6.56.2
       no-mistakes:
-        specifier: ^0.118.0
-        version: 0.118.0(vitest@5.1.2)
+        specifier: ^0.119.1
+        version: 0.119.1(vitest@5.1.2)
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
@@ -100,8 +100,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0
       no-mistakes:
-        specifier: 0.118.0
-        version: 0.118.0(vitest@5.1.2)
+        specifier: 0.119.1
+        version: 0.119.1(vitest@5.1.2)
       typescript5:
         specifier: npm:typescript@5.9.3
         version: typescript@5.9.3
@@ -1901,30 +1901,30 @@ packages:
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
 
-  no-mistakes-darwin-arm64@0.118.0:
-    resolution: {integrity: sha512-vqnxDwpUTdamIjQ1oJ4TBersxMvLBxG4AUeplMRBi2k/SMVmBnF7dOOUyEEew5cvqUAsksMHlZQJgvUKoB8fng==}
+  no-mistakes-darwin-arm64@0.119.1:
+    resolution: {integrity: sha512-BCZipkMtf06lW18pvA90Cv0NSGNTvtIvCbDDV9l3N5MeNpNWIjF8+5Z4S7jYZfC8xd/PHX+7a8FEot3jigWDMw==}
     cpu: [arm64]
     os: [darwin]
 
-  no-mistakes-linux-arm64-gnu@0.118.0:
-    resolution: {integrity: sha512-yw5riXg03n4vbZmDg7bEftgzxTdViSIdwkw+5nfwVwZKAfg5yae1PdBDf0h+wK+W9o2qcnMPusRsX/oCcdHqzQ==}
+  no-mistakes-linux-arm64-gnu@0.119.1:
+    resolution: {integrity: sha512-k7mc3t23bxFWMMv51nfow1UtwhCfUmS/EeoJpDAGpbG0C8wf63CgZrT0COIJebM0B0+QXKQPeMzeOlDF2CHg+g==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-linux-x64-gnu@0.118.0:
-    resolution: {integrity: sha512-lDDo7a93JIhbiXOtmQjXSjj4ej/VDnF5EhymcsTaakpfXmiGXNhL5l2V8RgGH/gPxdRgv/kryajCNlraadO97w==}
+  no-mistakes-linux-x64-gnu@0.119.1:
+    resolution: {integrity: sha512-cB6dieYNIA3qLHRS9oOiiRpYe9kKxrEY1MyF3s/tqpL53sAoxXrBU530mhP/vjaBUzxTBR/myQ1Q0rPBp3DfTg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-win32-x64-msvc@0.118.0:
-    resolution: {integrity: sha512-VroooCgLiDb6zLjTAeeYdO9khXGzsXpjZAyHpxRmCDapZwl7rdcTjdhEGQ7CBdyjR7loymRMGpilm/zPewbNHg==}
+  no-mistakes-win32-x64-msvc@0.119.1:
+    resolution: {integrity: sha512-8HGRn/ASOOTcoHMP+ooxLT0wOOlIr0bV7FtTI0j3W7OWk8KPPYGsYx9CRsjK+ggpnEPsdoKzX976aZPi8XHOBA==}
     cpu: [x64]
     os: [win32]
 
-  no-mistakes@0.118.0:
-    resolution: {integrity: sha512-EVQVaNGTaeWbRc1Rmfdf04XD1h8fPV3I3wjH9JNuaqCdi7gfVh5qj+UevAC7fqatyXcM5ytJy2osexJmPOQ13w==}
+  no-mistakes@0.119.1:
+    resolution: {integrity: sha512-wEbtqigpcW/tayZH0VJCgx+Z5r06hko2MWhyjxdxy8HceNaG9oS4bNDrUfn3dTMc7uszD8+XwzazmbL8JbgP6A==}
     hasBin: true
     peerDependencies:
       vitest: ^5.0.3
@@ -3922,24 +3922,24 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  no-mistakes-darwin-arm64@0.118.0:
+  no-mistakes-darwin-arm64@0.119.1:
     optional: true
 
-  no-mistakes-linux-arm64-gnu@0.118.0:
+  no-mistakes-linux-arm64-gnu@0.119.1:
     optional: true
 
-  no-mistakes-linux-x64-gnu@0.118.0:
+  no-mistakes-linux-x64-gnu@0.119.1:
     optional: true
 
-  no-mistakes-win32-x64-msvc@0.118.0:
+  no-mistakes-win32-x64-msvc@0.119.1:
     optional: true
 
-  no-mistakes@0.118.0(vitest@5.1.2):
+  no-mistakes@0.119.1(vitest@5.1.2):
     optionalDependencies:
-      no-mistakes-darwin-arm64: 0.118.0
-      no-mistakes-linux-arm64-gnu: 0.118.0
-      no-mistakes-linux-x64-gnu: 0.118.0
-      no-mistakes-win32-x64-msvc: 0.118.0
+      no-mistakes-darwin-arm64: 0.119.1
+      no-mistakes-linux-arm64-gnu: 0.119.1
+      no-mistakes-linux-x64-gnu: 0.119.1
+      no-mistakes-win32-x64-msvc: 0.119.1
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   obug@3.0.0: {}
