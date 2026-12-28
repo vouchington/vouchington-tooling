@@ -83,11 +83,12 @@ function protectedReader(
     const filteringJoin =
       eq.clause === 'joinOn' &&
       query.joins.some((join) => join.id === eq.joinId && join.kind === 'inner')
-    if (eq.clause !== 'where' && !filteringJoin) return false
-    if (source.scopeId === eq.scopeId) return true
+    const filtersRows = eq.clause === 'where' || filteringJoin
+    if (source.scopeId === eq.scopeId) return filtersRows
 
     // An EXISTS in a projection or a disjunction cannot filter the outer reader.
     return (
+      filtersRows &&
       query.scopes.some((scope) => scope.id === eq.scopeId && scope.clause === 'where') &&
       query.exists.some(
         (predicate) =>
