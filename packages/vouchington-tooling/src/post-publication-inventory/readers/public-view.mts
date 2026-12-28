@@ -44,6 +44,8 @@ export async function composesPublicEligibilityView(
 function isReader(query: PostgresSqlQuery, relation: PostgresSqlQueryRelation): boolean {
   // Modifying CTEs run even if unreferenced. Exclude only the write target.
   const write = query.nestedStatements.find((item) => item.queryScopeId === relation.scopeId)
+  // INSERT inputs have their own query scopes. Only the target shares the write scope.
+  if (write?.kind === 'insert') return false
   if (write?.kind === 'delete') return !write.delete.targetRelationIds.includes(relation.id)
   if (write?.kind === 'update') return !write.update.targetRelationIds.includes(relation.id)
   if (write?.kind === 'merge') return !write.merge.targetRelationIds.includes(relation.id)
