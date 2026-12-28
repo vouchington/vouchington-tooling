@@ -21,7 +21,8 @@ export async function composesPublicEligibilityView(
   const { parsePostgresSql } = await import('no-mistakes')
   const reports = await parsePostgresSql(inputs)
   let found = false
-  for (const report of reports) {
+  for (const [index, report] of reports.entries()) {
+    const sql = Buffer.from(inputs[index]!.sql)
     if (report.diagnostics.length) return false
     for (const statement of report.statements) {
       if (statement.kind !== 'select') return false
@@ -33,7 +34,7 @@ export async function composesPublicEligibilityView(
         const name = relation.name?.parts.at(-1)?.identity
         if (name === options.eligibilityRelation) found = true
         if (name !== options.sourceRelation) continue
-        if (!protectedReader(query, relation, options)) return false
+        if (!protectedReader(query, relation, options, sql)) return false
         found = true
       }
     }
@@ -67,6 +68,7 @@ function protectedReader(
   query: PostgresSqlQuery,
   source: PostgresSqlQueryRelation,
   options: ReaderPublicViewOptions,
+  sql: Buffer,
 ): boolean {
   return query.equalities.some((eq) => {
     if (!eq.context.mandatory || eq.context.underNot) return false
@@ -91,7 +93,13 @@ function protectedReader(
     // An EXISTS in a projection or a disjunction cannot filter the outer reader.
     return (
       filtersRows &&
-      query.scopes.some((scope) => scope.id === eq.scopeId && scope.clause === 'where') &&
+      query.scopes.some((scope) => {
+        if (scope.id !== eq.scopeId || scope.clause !== 'where' || !scope.span) return false
+        // Aggregate EXISTS can emit a row for empty input. Until upstream exposes
+        // aggregation, accept only the simple SELECT 1 form in this byte span.
+        const text = sql.subarray(scope.span.start.offset, scope.span.end.offset).toString()
+        return /^select\s+1\s+from\s/i.test(text) && !/\b(?:having|order|group)\b/i.test(text)
+      }) &&
       query.exists.some(
         (predicate) =>
           predicate.scopeId === source.scopeId &&

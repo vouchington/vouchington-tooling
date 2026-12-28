@@ -639,9 +639,11 @@ Inventory selection, classifications, exceptions, and diagnostics remain consume
 `ReaderPublicViewOptions`: SQL extraction settings, source and eligibility relation names, and
 their ID columns. Await the result. This function uses the optional `no-mistakes` peer (0.119.1 or later).
 
-The check preserves the existing nested SELECT/CTE, equality, inner-join, and correlated EXISTS
-heuristics. It rejects weakened OR/NOT/boolean/CASE predicates and non-filtering left joins. Every
-recognized live source reader must be protected. Malformed source, incomplete SQL facts and non-SELECT statements return false. These are bounded syntactic heuristics, not a general SQL safety proof.
+The check follows nested SELECTs and CTEs. It rejects weakened OR/NOT/boolean/CASE predicates
+and non-filtering left joins. Correlated EXISTS checks require a simple SELECT 1 FROM projection
+without GROUP, HAVING or ORDER tokens. Aggregate queries can produce a row even for empty input.
+Malformed source, incomplete SQL facts (including unsupported WINDOW and GROUPING SETS forms)
+and non-SELECT statements return false. These checks approximate query behavior.
 
 ## Worker query profiles
 
