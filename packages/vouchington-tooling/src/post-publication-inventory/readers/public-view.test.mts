@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { beforeAll, describe, expect, it } from 'vitest'
-import { initSqlAst } from '../../sql-ast/parser.mts'
+import { describe, expect, it } from 'vitest'
 import { composesPublicEligibilityView } from './public-view.mts'
 import type { ReaderPublicViewOptions } from './public-view-options.mts'
 
@@ -21,8 +20,7 @@ const cases = JSON.parse(
 ) as { name: string; source: string; expected: boolean }[]
 
 describe('relocated SQL public-view composition', () => {
-  beforeAll(() => initSqlAst())
-  it.each(cases)('$name', ({ source, expected }) => {
-    expect(composesPublicEligibilityView(source, options)).toBe(expected)
+  it.each(cases)('$name', async ({ source, expected }) => {
+    expect(await composesPublicEligibilityView(source, options)).toBe(expected)
   })
 })

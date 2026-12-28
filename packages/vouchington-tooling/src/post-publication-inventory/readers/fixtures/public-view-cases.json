@@ -218,5 +218,40 @@
     "name": "ignores unrelated modifying CTEs around a protected source select",
     "source": "import { read } from '@fixture/database'\nconst query = sql`WITH changed AS (UPDATE unrelated SET id = id RETURNING id) SELECT p.id FROM entries p JOIN eligible_entries e ON e.entry_id = p.id`\nread(query)",
     "expected": true
+  },
+  {
+    "name": "accepts an eligibility join scoped to a page from UNNEST",
+    "source": "import { read } from '@fixture/database'\nconst query = sql`WITH page AS (SELECT * FROM unnest($1::uuid[], $2::smallint[]) AS pairs(id, rating)) SELECT p.id FROM page JOIN entries p ON page.id = p.id JOIN eligible_entries e ON e.entry_id = p.id`\nread(query)",
+    "expected": true
+  },
+  {
+    "name": "rejects an unprotected reader inside an UNNEST array argument",
+    "source": "import { read } from '@fixture/database'\nconst query = sql`SELECT * FROM unnest(ARRAY[(SELECT id FROM entries)]) ids(id) JOIN eligible_entries e ON e.entry_id = ids.id`\nread(query)",
+    "expected": false
+  },
+  {
+    "name": "rejects a protected alias beside an unprotected alias of the same table",
+    "source": "import { read } from '@fixture/database'\nconst query = sql`SELECT other.id FROM entries p JOIN eligible_entries e ON e.entry_id = p.id CROSS JOIN entries other`\nread(query)",
+    "expected": false
+  },
+  {
+    "name": "rejects a correlated eligibility check used only as a projection",
+    "source": "import { read } from '@fixture/database'\nconst query = sql`SELECT EXISTS (SELECT 1 FROM eligible_entries e WHERE e.entry_id = p.id) FROM entries p`\nread(query)",
+    "expected": false
+  },
+  {
+    "name": "ignores an unused eligibility CTE",
+    "source": "import { read } from '@fixture/database'\nconst query = sql`WITH dead AS (SELECT 1 FROM eligible_entries) SELECT 1`\nread(query)",
+    "expected": false
+  },
+  {
+    "name": "rejects an unprotected source read in a modifying CTE",
+    "source": "import { read } from '@fixture/database'\nconst query = sql`WITH changed AS (UPDATE other SET n=1 FROM entries RETURNING other.id) SELECT * FROM eligible_entries`\nread(query)",
+    "expected": false
+  },
+  {
+    "name": "rejects a join to the wrong relation",
+    "source": "import { read } from '@fixture/database'\nconst query = sql`SELECT p.id FROM entries p JOIN other e ON e.entry_id=p.id`\nread(query)",
+    "expected": false
   }
 ]

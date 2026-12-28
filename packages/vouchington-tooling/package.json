@@ -36,11 +36,6 @@
       "import": "./dist/host-storage/index.mjs",
       "default": "./dist/host-storage/index.mjs"
     },
-    "./sql-ast": {
-      "types": "./dist/sql-ast/index.d.mts",
-      "import": "./dist/sql-ast/index.mjs",
-      "default": "./dist/sql-ast/index.mjs"
-    },
     "./gha-runtime-audit": {
       "types": "./dist/gha-runtime-audit/index.d.mts",
       "import": "./dist/gha-runtime-audit/index.mjs",
@@ -204,13 +199,13 @@
     "@vouchington/vitest": "^0.1.0",
     "@vouchington/worker-runtime": "0.4.0",
     "glide-mq": "^0.20.0",
-    "no-mistakes": "0.118.0",
+    "no-mistakes": "0.119.1",
     "typescript5": "npm:typescript@5.9.3"
   },
   "peerDependencies": {
     "@vouchington/postgres": ">=0.6.4",
     "@vouchington/worker-runtime": ">=0.2.1",
-    "no-mistakes": "*",
+    "no-mistakes": ">=0.119.1",
     "typescript": ">=5",
     "vitest": ">=5"
   },
@@ -232,7 +227,6 @@
     }
   },
   "optionalDependencies": {
-    "@libpg-query/parser": "^18.0.0",
     "@typescript/typescript6": "^6.0.2"
   },
   "engines": {

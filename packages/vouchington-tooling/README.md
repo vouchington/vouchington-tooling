@@ -13,8 +13,8 @@ declaration name, route label, factory pattern, and exception.
 
 ```bash
 npm install vouchington-tooling
-# optional, only if you import vouchington-tooling/sql-ast
-npm install @libpg-query/parser
+# optional, for public-view eligibility checks
+npm install no-mistakes@^0.119.1
 # optional, for finite-enum-ripple or post-publication-inventory
 # (classic compiler API; typescript@7's package root is version-only)
 npm install @typescript/typescript6
@@ -410,7 +410,6 @@ gone.
 ## Library
 
 ```ts
-import { initSqlAst, parseSql } from 'vouchington-tooling/sql-ast'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
   buildSharedContext,
@@ -644,13 +643,11 @@ selection, classifications, exceptions, and diagnostics remain consumer policy.
 
 `composesPublicEligibilityView(source, options)` checks live SQL fragments with
 `ReaderPublicViewOptions`: SQL extraction settings, source and eligibility relation names, and
-their ID columns. Await `initSqlAst()` from `vouchington-tooling/sql-ast` before calling it. The
-existing parser is reused; no separate SQL facts or parser dependency is introduced.
+their ID columns. Await the result. This function uses the optional `no-mistakes` peer (0.119.1 or later).
 
 The check preserves the existing nested SELECT/CTE, equality, inner-join, and correlated EXISTS
 heuristics. It rejects weakened OR/NOT/boolean/CASE predicates and non-filtering left joins. Every
-recognized live source reader must be protected. Unparseable SQL fragments are skipped; malformed
-source returns false. These are bounded syntactic heuristics, not a general SQL safety proof.
+recognized live source reader must be protected. Malformed source, incomplete SQL facts and non-SELECT statements return false. These are bounded syntactic heuristics, not a general SQL safety proof.
 
 ## Worker query profiles
 
