@@ -63,11 +63,3 @@ export function propertyName(node: UnknownNode | undefined): string | null {
   if (node.type === 'Literal') return typeof node.value === 'string' ? node.value : null
   return null
 }
-
-export function isFunctionLike(node: UnknownNode): boolean {
-  return (
-    node.type === 'FunctionDeclaration' ||
-    node.type === 'FunctionExpression' ||
-    node.type === 'ArrowFunctionExpression'
-  )
-}

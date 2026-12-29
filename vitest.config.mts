@@ -35,7 +35,6 @@ export default defineConfig({
         'packages/*/src/**/*.test.mts',
         'packages/*/src/**/*.test-helpers.mts',
         'packages/*/src/index.mts',
-        'packages/*/src/sql-ast/index.mts',
         'packages/*/src/gha-runtime-audit/index.mts',
         'packages/*/src/shared-context/index.mts',
         'packages/*/src/integration-test-helpers/index.mts',

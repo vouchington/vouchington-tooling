@@ -175,7 +175,6 @@ Use its `configure-agents.sh` and `diagnose-agents.sh`; see [the migration note]
 Subpath imports keep consumers off modules they do not need. Heavy parsers are optional:
 
 ```ts
-import { initSqlAst, parseSql } from 'vouchington-tooling/sql-ast'
 import { auditCiJobRuntime } from 'vouchington-tooling/gha-runtime-audit'
 import {
   buildSharedContext,
@@ -212,8 +211,6 @@ import { runGh, runGit } from 'vouchington-tooling/gh-cli'
 URL, deduplicated by key (`#N` or lowercased `owner/repo#N`).
 `parseNonClosingRefs` collects `Ref`, `Refs` and `Part of` keys from text the caller has already
 scoped, such as a "Related issues" section.
-
-`sql-ast` requires the optional dependency `@libpg-query/parser`.
 
 Security-sensitive helpers are provider-neutral and fail closed on malformed artifacts. Product policy, credentials, and network transport remain in
 the consuming repository.
