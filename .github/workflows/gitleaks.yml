@@ -40,6 +40,12 @@ jobs:
       # A checkout's git fetch sometimes hangs, so each one gets one retry. The first attempt stops
       # after 1 minute; the retry keeps 2 minutes for a checkout that is slow rather than hung.
       - name: Checkout
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
@@ -49,14 +55,34 @@ jobs:
           persist-credentials: false
 
       - name: Retry checkout
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         if: ${{ steps.checkout.outcome != 'success' }}
         timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
           persist-credentials: false
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
 
       - name: Checkout tooling scripts
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout_tooling-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         id: checkout_tooling
         continue-on-error: true
         timeout-minutes: 1
@@ -69,6 +95,12 @@ jobs:
           fetch-depth: 1
 
       - name: Retry checkout tooling scripts
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout_tooling-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         if: ${{ steps.checkout_tooling.outcome != 'success' }}
         timeout-minutes: 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +110,14 @@ jobs:
           path: .vouchington-tooling-checkout
           persist-credentials: false
           fetch-depth: 1
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout_tooling.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1 2; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/checkout_tooling-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
 
       - name: Determine Gitleaks scan range
         timeout-minutes: 5

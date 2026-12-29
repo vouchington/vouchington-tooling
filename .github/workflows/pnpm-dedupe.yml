@@ -52,15 +52,37 @@ jobs:
       changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: dedupe
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
+          GIT_TRACE_CURL: ${{ runner.temp }}/dedupe-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         timeout-minutes: 2
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.dedupe.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/dedupe-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
 
       # The reusable workflow runs in the caller repository, so fetch the shared composite action
       # from this repository at the exact workflow commit. Only pnpm-lock.yaml is diffed and
       # uploaded, so the extra directory never reaches the publish job.
       - name: Checkout tooling
+        id: tooling
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
+          GIT_TRACE_CURL: ${{ runner.temp }}/tooling-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 1
         with:
@@ -69,6 +91,14 @@ jobs:
           path: .vouchington-tooling
           fetch-depth: 1
           persist-credentials: false
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/tooling-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
 
       - name: Set up Node.js and pnpm and install dependencies
         uses: ./.vouchington-tooling/.github/actions/setup-node-pnpm
@@ -110,10 +140,25 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: publish
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
+          GIT_TRACE_CURL: ${{ runner.temp }}/publish-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         timeout-minutes: 2
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.publish.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          for attempt in 1; do
+            grep -Foh -e 'Trying ' -e 'Connected to ' -e 'GnuTLS priority:' -e 'TLS handshake,' -e 'SSL connection using' -e 'Established connection to' -e '=> Send header,' -e '<= Recv header,' "$RUNNER_TEMP/publish-$attempt.trace" | tail -n 12 | sed "s/^/Attempt $attempt: /" || echo "Attempt $attempt: no trace markers"
+          done
 
       - name: Download deduped lockfile
         timeout-minutes: 2
