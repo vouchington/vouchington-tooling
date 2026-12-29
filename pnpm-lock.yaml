@@ -24,7 +24,7 @@ importers:
         specifier: ^0.118.0
         version: 0.118.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(typescript@7.1.2)
       jscpd:
-        specifier: 5.4.4
+        specifier: ^5.4.4
         version: 5.4.4
       knip:
         specifier: ^6.57.0
@@ -51,7 +51,7 @@ importers:
   packages/vouchington-tooling:
     dependencies:
       '@types/mdast':
-        specifier: 4.0.4
+        specifier: ^4.0.4
         version: 4.0.4
       '@typescript-eslint/parser':
         specifier: ^8.77.0
@@ -60,16 +60,16 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
       csv-parse:
-        specifier: 7.0.3
+        specifier: ^7.0.3
         version: 7.0.3
       picomatch:
-        specifier: 4.0.7
+        specifier: ^4.0.7
         version: 4.0.7
       remark:
-        specifier: 15.0.1
+        specifier: ^15.0.1
         version: 15.0.1(supports-color@7.2.0)
       remark-gfm:
-        specifier: 4.0.1
+        specifier: ^4.0.1
         version: 4.0.1(supports-color@7.2.0)
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
@@ -78,32 +78,32 @@ importers:
         specifier: '>=5'
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       yaml:
-        specifier: 2.9.1
+        specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
       '@ast-grep/cli':
-        specifier: 0.51.4
+        specifier: ^0.51.4
         version: 0.51.4
       '@types/picomatch':
         specifier: ^4.0.3
         version: 4.0.3
       '@vouchington/postgres':
-        specifier: 0.13.0
+        specifier: ^0.13.0
         version: 0.13.0
       '@vouchington/vitest':
         specifier: ^0.1.0
         version: 0.1.0(vitest@5.1.2)
       '@vouchington/worker-runtime':
-        specifier: 0.4.0
+        specifier: ^0.4.0
         version: 0.4.0(glide-mq@0.20.0)(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0
       no-mistakes:
-        specifier: 0.119.1
+        specifier: ^0.119.1
         version: 0.119.1(vitest@5.1.2)
       typescript5:
-        specifier: npm:typescript@5.9.3
+        specifier: npm:typescript@^5.9.3
         version: typescript@5.9.3
     optionalDependencies:
       '@typescript/typescript6':

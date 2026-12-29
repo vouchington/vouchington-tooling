@@ -36,7 +36,7 @@
     "dependency-cruiser": "^18.9.1",
     "eslint": "^10.17.0",
     "eslint-plugin-no-mistakes": "^0.118.0",
-    "jscpd": "5.4.4",
+    "jscpd": "^5.4.4",
     "knip": "^6.57.0",
     "no-mistakes": "^0.119.1",
     "oxfmt": "^0.84.0",
