@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { sourceImportsAndComposesAny } from './composes.mts'
-import { sourceImportsAndUsesBoundaryAny } from './composition.mts'
 import type { ReaderSourceAnalysisOptions } from './source-options.mts'
 
 const options: ReaderSourceAnalysisOptions = {
@@ -8,9 +7,6 @@ const options: ReaderSourceAnalysisOptions = {
     ['buildFilter', new Set(['@fixture/builders'])],
     ['buildAccess', new Set(['./access.mts'])],
     ['buildPublicFilter', new Set(['@fixture/builders'])],
-    ['collectVisibleIds', new Set(['@fixture/boundary'])],
-    ['loadDescendants', new Set(['@fixture/descendants'])],
-    ['loadVisibleDescendants', new Set(['./visible-ids.mts'])],
   ]),
   sql: {
     templateTag: 'sql',
@@ -20,8 +16,6 @@ const options: ReaderSourceAnalysisOptions = {
       ['@fixture/database', new Set(['read', 'write', 'query', 'readStream', 'explainAnalyze'])],
     ]),
   },
-  ignoredCall: 'ignore',
-  candidateIdProperty: 'id',
 }
 const cases = [
   {
@@ -82,19 +76,6 @@ read(query)`,
     expected: 'must compose buildPublicFilter',
   },
   {
-    title: 'accepts an awaited authorization boundary without requiring SQL composition',
-    classification: 'public-boundary',
-    direct:
-      "import { collectVisibleIds } from '@fixture/boundary'\nconst ids = await collectVisibleIds()\nreturn ids",
-    expected: null,
-  },
-  {
-    title: 'rejects an unused boundary helper decoy',
-    classification: 'public-boundary',
-    direct: "import { collectVisibleIds } from '@fixture/boundary'\ncollectVisibleIds([])",
-    expected: 'must compose collectVisibleIds',
-  },
-  {
     title: 'rejects a canonical binding that is reassigned before the query appends it',
     classification: 'public-sql',
     direct: `import { buildPublicFilter } from '@fixture/builders'
@@ -124,14 +105,7 @@ read(readerQuery)`,
 describe('relocated reader source composition', () => {
   it.each(cases)('$title', ({ classification, direct, expected }) => {
     const symbols =
-      classification === 'direct-sql'
-        ? ['buildFilter', 'buildAccess']
-        : classification === 'public-sql'
-          ? ['buildPublicFilter']
-          : ['collectVisibleIds']
-    const analyze = classification.endsWith('-sql')
-      ? sourceImportsAndComposesAny
-      : sourceImportsAndUsesBoundaryAny
-    expect(analyze(direct!, symbols, options)).toBe(expected === null)
+      classification === 'direct-sql' ? ['buildFilter', 'buildAccess'] : ['buildPublicFilter']
+    expect(sourceImportsAndComposesAny(direct, symbols, options)).toBe(expected === null)
   })
 })

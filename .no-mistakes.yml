@@ -3,7 +3,7 @@ rules:
   - rule: complexity
     scope: repository
     include: ['**/*.{js,mjs,mts,jsx,ts,tsx}']
-    exclude: ['**/*.test.mts', '**/*.test-helpers.mts', '**/fixtures/**', '**/test-helpers/**']
+    exclude: ['**/*.test.mts', '**/*.test-helpers.mts', '**/test-helpers/**']
     options:
       max: 30
       # McCabe scores for the whole file.
