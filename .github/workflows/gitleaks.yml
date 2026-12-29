@@ -43,6 +43,9 @@ jobs:
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
+        env: &checkout-transfer
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
@@ -51,6 +54,7 @@ jobs:
       - name: Retry checkout
         if: ${{ steps.checkout.outcome != 'success' }}
         timeout-minutes: 2
+        env: *checkout-transfer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: ${{ github.event_name == 'workflow_dispatch' && '0' || '1' }}
@@ -60,6 +64,7 @@ jobs:
         id: checkout_tooling
         continue-on-error: true
         timeout-minutes: 1
+        env: *checkout-transfer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -71,6 +76,7 @@ jobs:
       - name: Retry checkout tooling scripts
         if: ${{ steps.checkout_tooling.outcome != 'success' }}
         timeout-minutes: 2
+        env: *checkout-transfer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}

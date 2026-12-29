@@ -52,6 +52,9 @@ jobs:
       changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: &checkout-transfer
+          GIT_HTTP_LOW_SPEED_LIMIT: '1'
+          GIT_HTTP_LOW_SPEED_TIME: '15'
         timeout-minutes: 2
         with:
           persist-credentials: false
@@ -62,6 +65,7 @@ jobs:
       # uploaded, so the extra directory never reaches the publish job.
       - name: Checkout tooling
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: *checkout-transfer
         timeout-minutes: 1
         with:
           repository: vouchington/vouchington-tooling
@@ -110,6 +114,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env: *checkout-transfer
         timeout-minutes: 2
         with:
           persist-credentials: false
