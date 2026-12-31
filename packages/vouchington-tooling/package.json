@@ -195,7 +195,7 @@
   "devDependencies": {
     "@ast-grep/cli": "^0.51.4",
     "@types/picomatch": "^4.0.3",
-    "@vouchington/postgres": "^0.13.0",
+    "@vouchington/postgres": "^0.14.0",
     "@vouchington/vitest": "^0.1.0",
     "@vouchington/worker-runtime": "^0.4.0",
     "glide-mq": "^0.20.0",
