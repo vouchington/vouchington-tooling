@@ -1,7 +1,7 @@
 import http from 'node:http'
 import { connect } from 'node:net'
 import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createTraceProxy } from './trace-proxy.mts'
 
 it.each([
@@ -20,6 +20,7 @@ it.each([
     res.end()
   })
   const origin = await listenOnFetchSafeLoopback(upstream)
+  const forwarded = vi.spyOn(globalThis, 'fetch')
   try {
     const proxy = await createTraceProxy(0, origin)
     try {
@@ -32,11 +33,14 @@ it.each([
       for await (const chunk of socket) response += String(chunk)
       expect(response).toContain('200 OK')
       expect(received).toBe(expected)
+      const body = forwarded.mock.calls.at(-1)?.[1]?.body
+      expect(body).toEqual(expected ? expect.any(ReadableStream) : null)
       if (!expected) expect(encoding).toBeUndefined()
     } finally {
       await proxy.close()
     }
   } finally {
+    forwarded.mockRestore()
     upstream.close()
   }
 })
