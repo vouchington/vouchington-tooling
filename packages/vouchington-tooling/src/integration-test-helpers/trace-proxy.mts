@@ -83,7 +83,7 @@ export async function createTraceProxy(
       const requestInit: RequestInit & { duplex: 'half' } = {
         method,
         headers,
-        body: shouldSendBody(method)
+        body: shouldSendBody(incoming)
           ? (Readable.toWeb(incoming) as unknown as globalThis.ReadableStream<Uint8Array>)
           : null,
         duplex: 'half',
@@ -183,8 +183,10 @@ async function listenOnExactLoopbackPort(server: http.Server, port: number): Pro
   return port
 }
 
-function shouldSendBody(method: string): boolean {
-  return method !== 'GET' && method !== 'HEAD'
+function shouldSendBody({ method, headers }: http.IncomingMessage): boolean {
+  if (method === 'GET' || method === 'HEAD') return false
+  // Bun sends an empty stream as chunked. Use the original HTTP/1 framing before stripping it.
+  return headers['transfer-encoding'] !== undefined || Number(headers['content-length']) > 0
 }
 
 function stripHopByHopHeaders(headers: Headers): void {
