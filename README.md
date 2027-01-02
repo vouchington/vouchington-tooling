@@ -52,6 +52,8 @@ Pin these composite actions the same way as the others (full commit SHA, trailin
   less, the action samples pnpm's TCP traffic and writes on Linux (`ss` and /proc) or
   TCP traffic and node_modules size on macOS (`nettop` and `du`). If a counter is
   unavailable, the other signals still apply. Increase the idle limit for quiet scripts.
+  An attempt that prints nothing for that long while it receives data at under 1 MB per second
+  is also stopped. This happens at most once per run, and only when another attempt still fits.
   A stall or network failure can trigger another attempt
   (up to `install-attempts`, default 3) only if `typical-install-seconds` (default 20)
   fits after one second of backoff and one second reserved for cleanup. Set it to your

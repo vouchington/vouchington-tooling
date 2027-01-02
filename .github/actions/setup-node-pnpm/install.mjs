@@ -3,41 +3,10 @@ import { fileURLToPath } from 'node:url'
 
 import { deadlineMessage, parseDeadline, registryHost } from './deadline.mjs'
 import { buildArgs } from './install-args.mjs'
+import { parseOptions } from './install-options.mjs'
 import { watchProgress } from './install-progress.mjs'
+import { watchSlowDownload } from './install-slow.mjs'
 import { networkFailureReason } from './network-errors.mjs'
-
-export const MAX_TIMER_MS = 2_147_483_647
-
-function positiveInteger(name, raw, fallback, max = Number.MAX_SAFE_INTEGER) {
-  const text = (raw ?? '').trim() || fallback
-  if (!/^[1-9]\d*$/u.test(text)) {
-    throw new Error(`${name} must be a positive integer, got "${raw}"`)
-  }
-  const value = Number(text)
-  if (value > max) throw new Error(`${name} must be at most ${max}, got "${raw}"`)
-  return value
-}
-
-export function parseOptions(env) {
-  return {
-    timeoutSeconds: positiveInteger(
-      'install-attempt-timeout-seconds',
-      env.INSTALL_ATTEMPT_TIMEOUT_SECONDS,
-      '15',
-      Math.floor(MAX_TIMER_MS / 1000),
-    ),
-    typicalSeconds: positiveInteger('typical-install-seconds', env.TYPICAL_INSTALL_SECONDS, '20'),
-    attempts: positiveInteger('install-attempts', env.INSTALL_ATTEMPTS, '3'),
-    ignoreScripts: env.INSTALL_IGNORE_SCRIPTS === 'true',
-    graceMs: positiveInteger('kill grace ms', env.INSTALL_KILL_GRACE_MS, '1000', MAX_TIMER_MS),
-    backoffMs: positiveInteger(
-      'retry backoff ms',
-      env.INSTALL_RETRY_BACKOFF_MS,
-      '1000',
-      MAX_TIMER_MS,
-    ),
-  }
-}
 
 export function makeKiller(platform = process.platform, run = spawnSync) {
   return (pid, signal) => {
@@ -60,6 +29,7 @@ export function runAttempt(
   timeoutMs,
   graceMs,
   endMs,
+  retryByMs,
   platform = process.platform,
   kill = makeKiller(platform),
 ) {
@@ -76,11 +46,13 @@ export function runAttempt(
     ]) {
       stream.on('data', (chunk) => {
         refresh(stream === child.stdout ? 'stdout' : 'stderr', chunk.length)
+        slow.output()
         sink.write(chunk)
         output = (output + chunk).slice(-OUTPUT_TAIL_CHARS)
       })
     }
     let timedOut = false
+    let slowStop = false
     let killTimer
     function stop(reason) {
       if (timedOut) return
@@ -96,14 +68,26 @@ export function runAttempt(
     }
     const idle = setTimeout(stop, timeoutMs, 'idle')
     const hard = setTimeout(stop, endMs - Date.now() - graceMs, 'deadline')
+    const slow = watchSlowDownload(
+      timeoutMs,
+      () => Date.now() <= retryByMs,
+      () => {
+        slowStop = true
+        stop('slow download')
+      },
+    )
     function refresh(source, bytes) {
       if (timedOut) return
       lastProgress = `${source} +${bytes} bytes`
       idle.refresh()
     }
-    const unwatch = watchProgress(child.pid, timeoutMs, refresh)
+    const unwatch = watchProgress(child.pid, timeoutMs, (source, bytes) => {
+      refresh(source, bytes)
+      slow.progress(source, bytes)
+    })
     function clearTimers() {
       unwatch()
+      slow.clear()
       clearTimeout(idle)
       clearTimeout(hard)
       clearTimeout(killTimer)
@@ -116,7 +100,7 @@ export function runAttempt(
     child.on('close', (code, signal) => {
       clearTimers()
       if (timedOut) kill(child.pid, 'SIGKILL')
-      resolve({ timedOut, code: code ?? (signal ? 1 : 0), output })
+      resolve({ timedOut, slowStop, code: code ?? (signal ? 1 : 0), output })
     })
   })
 }
@@ -145,6 +129,8 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
     return 1
   }
   const typicalMs = options.typicalSeconds * 1000
+  // The latest stop that still leaves room for cleanup, backoff, and a typical install.
+  let lastRetryMs = deadline.endMs - typicalMs - options.backoffMs - options.graceMs * 2
   let note
   const noRoom = () => {
     const reason = `deadline ${deadline.seconds}s cannot fit a ${options.typicalSeconds}s pnpm install retry`
@@ -161,6 +147,7 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
       Math.min(limitMs, options.timeoutSeconds * 1000),
       options.graceMs,
       deadline.endMs,
+      attempt < options.attempts ? lastRetryMs : 0,
     )
     if (clock() >= deadline.endMs || (result.timedOut && clock() >= started + limitMs))
       return expired()
@@ -173,6 +160,8 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
       if (code === undefined) return result.code
       reason = `failed with ${code}`
     }
+    // Restart a slow download only once: on a link that stays slow, each restart loses its progress.
+    if (result.slowStop) lastRetryMs = 0
     note = `pnpm install attempt ${attempt}/${options.attempts} ${reason} (${host})`
     if (attempt === options.attempts) {
       console.error(`::error::${note}; giving up`)

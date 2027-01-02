@@ -37,5 +37,8 @@
   independently. Backoff and cleanup allowances drop from 5 and 10 seconds to 1 second each.
   The shared deadline is unchanged.
 
+- `setup-node-pnpm` now retries an install that is waiting on a very slow download. Before, any received
+  byte kept the first attempt running until the deadline, so the remaining attempts were never used.
+
 - The reusable `gitleaks` workflow retries each of its two checkouts once. The first attempt stops after
   1 minute, so a hung `git fetch` no longer fails the scan on its own.

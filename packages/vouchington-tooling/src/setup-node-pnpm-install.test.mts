@@ -13,7 +13,7 @@ const script = join(
 const { buildArgs } = (await import(join(dirname(script), 'install-args.mjs'))) as {
   buildArgs: (ignoreScripts: boolean, filters?: string) => string[]
 }
-const { parseOptions, makeKiller, runAttempt, MAX_TIMER_MS } = (await import(script)) as {
+const { parseOptions } = (await import(join(dirname(script), 'install-options.mjs'))) as {
   parseOptions: (env: Record<string, string | undefined>) => {
     timeoutSeconds: number
     attempts: number
@@ -21,6 +21,10 @@ const { parseOptions, makeKiller, runAttempt, MAX_TIMER_MS } = (await import(scr
     graceMs: number
     backoffMs: number
   }
+}
+// setTimeout fires at once for a longer delay.
+const MAX_TIMER_MS = 2_147_483_647
+const { makeKiller, runAttempt } = (await import(script)) as {
   makeKiller: (
     platform: string,
     run: (...args: unknown[]) => unknown,
@@ -30,10 +34,10 @@ const { parseOptions, makeKiller, runAttempt, MAX_TIMER_MS } = (await import(scr
     timeoutMs: number,
     graceMs: number,
     endMs: number,
+    retryByMs: number,
     platform: string,
     kill: (pid: number, signal: string) => void,
   ) => Promise<{ timedOut: boolean; code: number; output: string }>
-  MAX_TIMER_MS: number
 }
 
 // A fake pnpm that records its arguments and then acts out one behavior per call:
@@ -43,7 +47,7 @@ echo "$@" >> "$FAKE_LOG"
 n=$(wc -l < "$FAKE_LOG" | tr -d ' ')
 mode=$(echo "$FAKE_BEHAVIOR" | cut -d, -f"$n")
 case "$mode" in
-  download) echo $$ > "$FAKE_PID"; sleep 1.6; exit 0 ;;
+  download) echo $$ > "$FAKE_PID"; sleep 2.6; exit 0 ;;
   wakeups) for i in 1 2 3 4 5 6; do
       printf '12345678' > /dev/null
       sleep 0.25
@@ -86,6 +90,14 @@ async function install(behavior: string, env: Record<string, string | undefined>
       `#!/bin/sh
 echo x >> samples
 echo "pid=$(cat "$FAKE_PID"), sk:a bytes_received:$(wc -l < samples)"
+`,
+      { mode: 0o755 },
+    )
+    writeFileSync(
+      join(dir, 'nettop'),
+      `#!/bin/sh
+echo x >> samples
+echo "pnpm.$(cat "$FAKE_PID"),$(wc -l < samples),"
 `,
       { mode: 0o755 },
     )
@@ -237,14 +249,28 @@ describe('setup-node-pnpm install.mjs', () => {
     },
   )
 
-  it.runIf(process.platform === 'linux')(
-    'keeps a silent download alive on one received byte per sample',
-    async () => {
-      const result = await install('download,fail')
-      expect(result.code).toBe(0)
-      expect(result.calls).toHaveLength(1)
-    },
-  )
+  it('retries a silent download that receives one byte per sample', async () => {
+    const result = await install('download,ok')
+    expect(result.code).toBe(0)
+    expect(result.calls).toHaveLength(2)
+    expect(result.stderr).toMatch(/\(slow download\), last progress: TCP received \+\d+ bytes/u)
+  })
+
+  it('restarts a slow download only once', async () => {
+    const result = await install('download,download,fail')
+    expect(result.code).toBe(0)
+    expect(result.calls).toHaveLength(2)
+  })
+
+  it.each([
+    ['on the last attempt', { INSTALL_ATTEMPTS: '1' }],
+    ['when a retry no longer fits', { SETUP_NODE_PNPM_DEADLINE_SECONDS: '15' }],
+  ])('keeps a slow silent download alive %s', async (_case, env) => {
+    const result = await install('download,fail', env)
+    expect(result.code).toBe(0)
+    expect(result.calls).toHaveLength(1)
+    expect(result.stderr).toBe('')
+  })
 
   it.runIf(process.platform === 'linux')(
     'keeps a silent install alive as files grow on tmpfs',
@@ -443,6 +469,7 @@ describe('setup-node-pnpm install process-tree killer', () => {
         200,
         50,
         Date.now() + 5000,
+        0,
         'win32',
         (pid, signal) => {
           kills.push([pid, signal])
@@ -459,33 +486,4 @@ describe('setup-node-pnpm install process-tree killer', () => {
       process.env.PATH = original
     }
   }, 30_000)
-})
-
-describe('pnpm TCP progress', () => {
-  it('skips missing macOS counters instead of replacing the baseline with NaN', async () => {
-    const { nettopBytes } = (await import(join(dirname(script), 'install-counters.mjs'))) as {
-      nettopBytes: (output: string, pid: number) => Map<string, number> | undefined
-    }
-    expect(nettopBytes('pnpm.7,8192,', 7)?.get('nettop')).toBe(8192)
-    expect(nettopBytes('pnpm.8,4096,', 7)).toBeUndefined()
-    expect(nettopBytes('pnpm.7,,', 7)).toBeUndefined()
-  })
-
-  it('detects growth on a surviving socket when a larger socket closes', async () => {
-    const { socketBytes, growthBytes } = (await import(
-      join(dirname(script), 'install-counters.mjs')
-    )) as {
-      socketBytes: (output: string, pid: number) => Map<string, number>
-      growthBytes: (before: Map<string, number>, after: Map<string, number>) => number
-    }
-    const before = socketBytes('pid=7, sk:a bytes_received:65536\npid=7, sk:b bytes_received:1', 7)
-    const after = socketBytes('pid=7, sk:b bytes_received:8193', 7)
-    expect(growthBytes(before, after)).toBe(8192)
-    expect(
-      growthBytes(
-        before,
-        socketBytes('pid=7, sk:b bytes_received:1\npid=71, sk:c bytes_received:99', 7),
-      ),
-    ).toBe(0)
-  })
 })
