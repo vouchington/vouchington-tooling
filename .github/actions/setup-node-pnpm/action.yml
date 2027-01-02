@@ -78,7 +78,8 @@ runs:
       run: node "$GITHUB_ACTION_PATH/download-pnpm.mjs"
     # No pnpm store cache: on hosted runners a fresh install is fast enough, and restoring and
     # saving the store costs more than it saves.
-    # Output and byte progress reset only the idle timer. Both install modes share the original deadline.
+    # Output and byte progress reset only the idle timer; a silent, slow download is stopped while
+    # a retry still fits. Both install modes share the original deadline.
     - name: pnpm install
       if: inputs.install-scripts != 'false'
       shell: bash
