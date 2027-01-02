@@ -52,6 +52,7 @@ export function runAttempt(
       })
     }
     let timedOut = false
+    let slowStop = false
     let killTimer
     function stop(reason) {
       if (timedOut) return
@@ -70,7 +71,10 @@ export function runAttempt(
     const slow = watchSlowDownload(
       timeoutMs,
       () => Date.now() <= retryByMs,
-      () => stop('slow download'),
+      () => {
+        slowStop = true
+        stop('slow download')
+      },
     )
     function refresh(source, bytes) {
       if (timedOut) return
@@ -96,7 +100,7 @@ export function runAttempt(
     child.on('close', (code, signal) => {
       clearTimers()
       if (timedOut) kill(child.pid, 'SIGKILL')
-      resolve({ timedOut, code: code ?? (signal ? 1 : 0), output })
+      resolve({ timedOut, slowStop, code: code ?? (signal ? 1 : 0), output })
     })
   })
 }
@@ -126,7 +130,7 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
   }
   const typicalMs = options.typicalSeconds * 1000
   // The latest stop that still leaves room for cleanup, backoff, and a typical install.
-  const lastRetryMs = deadline.endMs - typicalMs - options.backoffMs - options.graceMs * 2
+  let lastRetryMs = deadline.endMs - typicalMs - options.backoffMs - options.graceMs * 2
   let note
   const noRoom = () => {
     const reason = `deadline ${deadline.seconds}s cannot fit a ${options.typicalSeconds}s pnpm install retry`
@@ -156,6 +160,8 @@ export async function main(env = process.env, clock = Date.now, run = runAttempt
       if (code === undefined) return result.code
       reason = `failed with ${code}`
     }
+    // Restart a slow download only once: on a link that stays slow, each restart loses its progress.
+    if (result.slowStop) lastRetryMs = 0
     note = `pnpm install attempt ${attempt}/${options.attempts} ${reason} (${host})`
     if (attempt === options.attempts) {
       console.error(`::error::${note}; giving up`)

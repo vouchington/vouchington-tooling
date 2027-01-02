@@ -45,8 +45,8 @@ describe('setup-node-pnpm slow download watch', () => {
     expect(run('TCP received', 2_336_208)).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps a silent attempt that downloads fast enough', () => {
-    expect(run('TCP received', 6_000_000)).not.toHaveBeenCalled()
+  it('keeps a silent attempt just above the minimum rate', () => {
+    expect(run('TCP received', 3_100_000)).not.toHaveBeenCalled()
   })
 
   it('keeps a slow attempt that still prints progress', () => {
@@ -60,8 +60,10 @@ describe('setup-node-pnpm slow download watch', () => {
   it('stops a slow download even while it unpacks many bytes', () => {
     const stop = vi.fn()
     const slow = watchSlowDownload(15_000, () => true, stop)
-    vi.advanceTimersByTime(14_000)
-    slow.progress('TCP received', 10_000_000)
+    vi.advanceTimersByTime(4000)
+    slow.progress('TCP received', 1)
+    vi.advanceTimersByTime(10_000)
+    slow.progress('TCP received', 7_000_000)
     slow.progress('files written', 40_000_000)
     vi.advanceTimersByTime(1000)
     expect(stop).toHaveBeenCalledTimes(1)
@@ -70,9 +72,10 @@ describe('setup-node-pnpm slow download watch', () => {
   it('keeps a silent attempt whose download has ended', () => {
     const stop = vi.fn()
     const slow = watchSlowDownload(15_000, () => true, stop)
-    vi.advanceTimersByTime(3000)
     slow.progress('TCP received', 1000)
-    vi.advanceTimersByTime(12_000)
+    vi.advanceTimersByTime(6000)
+    slow.progress('TCP received', 1000)
+    vi.advanceTimersByTime(9000)
     expect(stop).not.toHaveBeenCalled()
     slow.clear()
   })
@@ -84,13 +87,27 @@ describe('setup-node-pnpm slow download watch', () => {
   it('judges each window on its own bytes', () => {
     const stop = vi.fn()
     const slow = watchSlowDownload(15_000, () => true, stop)
-    slow.progress('TCP received', 40_000_000)
-    vi.advanceTimersByTime(15_000)
-    expect(stop).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(14_000)
-    slow.progress('TCP received', 1000)
-    vi.advanceTimersByTime(1000)
+    for (const bytes of [40_000_000, 1000]) {
+      expect(stop).not.toHaveBeenCalled()
+      slow.progress('TCP received', bytes)
+      vi.advanceTimersByTime(14_000)
+      slow.progress('TCP received', bytes)
+      vi.advanceTimersByTime(1000)
+    }
     expect(stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('measures the rate only over the time its samples cover', () => {
+    const stop = vi.fn()
+    const slow = watchSlowDownload(15_000, () => true, stop)
+    // The counters start late, so 1.2 MB per second adds up to under 15 MB in this window.
+    vi.advanceTimersByTime(6000)
+    for (let sample = 0; sample < 3; sample++) {
+      slow.progress('TCP received', 3_600_000)
+      vi.advanceTimersByTime(3000)
+    }
+    expect(stop).not.toHaveBeenCalled()
+    slow.clear()
   })
 })
 

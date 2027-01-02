@@ -47,7 +47,7 @@ echo "$@" >> "$FAKE_LOG"
 n=$(wc -l < "$FAKE_LOG" | tr -d ' ')
 mode=$(echo "$FAKE_BEHAVIOR" | cut -d, -f"$n")
 case "$mode" in
-  download) echo $$ > "$FAKE_PID"; sleep 1.6; exit 0 ;;
+  download) echo $$ > "$FAKE_PID"; sleep 2.6; exit 0 ;;
   wakeups) for i in 1 2 3 4 5 6; do
       printf '12345678' > /dev/null
       sleep 0.25
@@ -254,6 +254,12 @@ describe('setup-node-pnpm install.mjs', () => {
     expect(result.code).toBe(0)
     expect(result.calls).toHaveLength(2)
     expect(result.stderr).toMatch(/\(slow download\), last progress: TCP received \+\d+ bytes/u)
+  })
+
+  it('restarts a slow download only once', async () => {
+    const result = await install('download,download,fail')
+    expect(result.code).toBe(0)
+    expect(result.calls).toHaveLength(2)
   })
 
   it.each([
